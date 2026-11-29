@@ -266,3 +266,24 @@ test('Shiprocket adapter sends authenticated serviceability, pickup, label and m
   assert.equal(query.get('weight'), '0.7'); assert.equal(query.get('cod'), '1'); assert.equal(query.get('declared_value'), '900');
   for (const r of requests.slice(2)) { assert.deepEqual(r.body.shipment_id, [20]); assert.equal(r.options.headers.Authorization, 'Bearer fixture-token'); }
 });
+
+test('shipmentPayload sends item subtotal so Shiprocket does not double-count shipping or discount', async () => {
+  const config = shippingConfig(environment);
+  const order = { id: 12, created_at: '2026-11-29T12:31:48Z', status: 'Confirmed', payment_method: 'razorpay',
+    payment_verified_at: '2026-11-29T12:32:00Z', payment_id: 'pay_live', razorpay_order_id: 'order_live', razorpay_key_id: 'rzp_live_fixture',
+    subtotal: 500, shipping: 60, discount: 50, total: 510, items: [{ id: 2, name: 'MAG CLASH', price: 500, quantity: 1 }] };
+  const client = createShiprocketClient({ env: environment, fetchImpl: async url => {
+    if (url.endsWith('/auth/login')) return { ok: true, json: async () => ({ token: 'fixture-token' }) };
+    assert.ok(url.endsWith('/orders/show/1768147058'));
+    return { ok: true, json: async () => ({ data: {
+      id: 1768147058, channel_order_id: '9100000000012', channel_id: 123,
+      total: 500 + 60 - 50, payment_method: 'prepaid', status: 'NEW', shipments: [{ id: 1763771102 }]
+    } }) };
+  } });
+  const payload = client.shipmentPayload(order, address, { email: 'buyer@example.invalid' }, packItems([item], boxes).parcel, config, '9100000000012');
+  assert.equal(payload.sub_total, 500);
+  assert.equal(payload.shipping_charges, 60);
+  assert.equal(payload.total_discount, 50);
+  const remote = await client.getOrder('1768147058', order, config, '9100000000012');
+  assert.equal(remote.remoteOrderId, '1768147058');
+});

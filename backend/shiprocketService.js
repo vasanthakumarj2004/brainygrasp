@@ -85,9 +85,9 @@ function createShiprocketClient({ env = process.env, fetchImpl = globalThis.fetc
       billing_pincode: address.pincode, billing_country: 'India', billing_email: user.email || '', billing_phone: address.phone,
       shipping_is_billing: true, order_items: order.items.map(i => ({ name: i.name, sku: `SKU-${i.id}`, units: i.quantity, selling_price: i.price, discount: 0 })),
       payment_method: order.payment_method === 'cod' ? 'COD' : 'Prepaid',
-      // Adhoc API expects the calculated order value after adjustments. Read back
-      // the remote total before AWB assignment to catch any amount mismatch.
-      sub_total: amount.total, shipping_charges: amount.shipping, total_discount: amount.discount,
+      // Adhoc API computes order total as sub_total + shipping_charges - total_discount.
+      // Read back the remote total before AWB assignment to catch any amount mismatch.
+      sub_total: amount.subtotal, shipping_charges: amount.shipping, total_discount: amount.discount,
       giftwrap_charges: 0, transaction_charges: 0, ...parcelDetails(parcel) };
   }
   async function createShipment(order, address, user, parcel, config, reference) {
