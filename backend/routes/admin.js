@@ -32,7 +32,31 @@ const { tracking } = require('../orderFulfillment');
 const { ShippingError } = require('../shippingPolicy');
 const { productShipping } = require('../parcelPacking');
 const { validateProductImage } = require('../productValidation');
-const { positiveId } = require('../checkoutService');
+const { CheckoutError, positiveId } = require('../checkoutService');
+const { reverseCommission } = require('../commissionSecurity');
+
+const ADMIN_ORDER_STATUSES = new Map([
+  'Placed', 'Paid', 'Confirmed', 'Shipped', 'Out for Delivery',
+  'Delivered', 'RTO', 'Cancelled', 'Payment Pending',
+  'Lost', 'Damaged', 'Destroyed',
+].map(status => [status.toLowerCase(), status]));
+
+function normalizeAdminOrderStatus(value) {
+  if (typeof value !== 'string') return null;
+  return ADMIN_ORDER_STATUSES.get(value.trim().toLowerCase()) || null;
+}
+
+function normalizeOptionalDate(value, label) {
+  if (value == null || value === '') return null;
+  if (typeof value !== 'string') throw new CheckoutError(400, `${label} must be a YYYY-MM-DD date`);
+  const trimmed = value.trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) throw new CheckoutError(400, `${label} must be a YYYY-MM-DD date`);
+  const parsed = new Date(`${trimmed}T00:00:00Z`);
+  if (!Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== trimmed) {
+    throw new CheckoutError(400, `${label} is not a valid calendar date`);
+  }
+  return trimmed;
+}
 
 
 // ── Admin Auth Middleware ─────────────────────────────────────────────────────
@@ -281,8 +305,9 @@ router.get('/api/admin/dashboard', authenticateAdmin, async (req, res) => {
 
 // ── GET /api/admin/orders ─────────────────────────────────────────────────────
 router.get('/api/admin/orders', authenticateAdmin, async (req, res) => {
-  const page   = Math.max(1, parseInt(req.query.page)  || 1);
-  const limit  = Math.min(100, parseInt(req.query.limit) || 20);
+  const page  = Math.max(1, parseInt(req.query.page, 10) || 1);
+  const rawLimit = parseInt(req.query.limit, 10);
+  const limit = Math.max(1, Math.min(100, Number.isFinite(rawLimit) ? rawLimit : 20));
   const offset = (page - 1) * limit;
   const { status, search } = req.query;
 
@@ -293,16 +318,19 @@ router.get('/api/admin/orders', authenticateAdmin, async (req, res) => {
 
     if (status === 'payment_review') {
       conditions.push("o.payment_review->>'state' = 'needs_review'");
-    } else if (status && status !== 'all') {
+    } else if (typeof status === 'string' && status && status !== 'all') {
       conditions.push(`LOWER(o.status) = $${idx++}`);
-      params.push(status.toLowerCase());
+      params.push(status.trim().toLowerCase());
     }
-    if (search && search.trim()) {
+    if (typeof search === 'string' && search.trim()) {
+      const term = search.trim();
+      const numericTerm = term.replace(/^#/, '');
+      const escaped = term.replace(/[%_\\]/g, '\\$&');
       conditions.push(
-        `(u.name ILIKE $${idx} OR u.email ILIKE $${idx} OR o.id::text = $${idx})`
+        `(u.name ILIKE $${idx} OR u.email ILIKE $${idx} OR o.awb_number ILIKE $${idx} OR o.id::text = $${idx + 1})`
       );
-      params.push(`%${search.trim()}%`);
-      idx++;
+      params.push(`%${escaped}%`, numericTerm);
+      idx += 2;
     }
 
     const whereClause = conditions.length ? 'WHERE ' + conditions.join(' AND ') : '';
@@ -319,7 +347,7 @@ router.get('/api/admin/orders', authenticateAdmin, async (req, res) => {
                 u.email AS customer_email,
                 a.full_name AS addr_name,
                 a.phone     AS addr_phone,
-                a.line1, a.city, a.state, a.pincode
+                a.line1, a.line2, a.city, a.state, a.pincode
          FROM orders o
          LEFT JOIN shipping_jobs j ON j.order_id = o.id
          LEFT JOIN users     u ON o.user_id     = u.id
@@ -341,6 +369,7 @@ router.get('/api/admin/orders', authenticateAdmin, async (req, res) => {
 // ── GET /api/admin/orders/:id ─────────────────────────────────────────────────
 router.get('/api/admin/orders/:id', authenticateAdmin, async (req, res) => {
   try {
+    const id = positiveId(req.params.id);
     const result = await pool.query(`
       SELECT o.*, j.state AS shipping_job_state, j.phase AS shipping_job_phase,
              j.details AS shipping_job_details, j.last_error AS shipping_job_error,
@@ -348,17 +377,18 @@ router.get('/api/admin/orders/:id', authenticateAdmin, async (req, res) => {
              u.email AS customer_email,
              a.full_name AS addr_name,
              a.phone     AS addr_phone,
-             a.line1, a.city, a.state, a.pincode
+             a.line1, a.line2, a.city, a.state, a.pincode
       FROM orders o
          LEFT JOIN shipping_jobs j ON j.order_id = o.id
       LEFT JOIN users     u ON o.user_id    = u.id
       LEFT JOIN addresses a ON o.address_id = a.id
       WHERE o.id = $1
-    `, [parseInt(req.params.id)]);
+    `, [id]);
 
     if (result.rows.length === 0) return res.status(404).json({ error: 'Order not found' });
     res.json(result.rows[0]);
   } catch (err) {
+    if (err instanceof CheckoutError) return res.status(err.status).json({ error: err.message });
     console.error('Admin order detail error:', err);
     res.status(500).json({ error: 'Failed to fetch order' });
   }
@@ -366,11 +396,35 @@ router.get('/api/admin/orders/:id', authenticateAdmin, async (req, res) => {
 
 // ── PUT /api/admin/orders/:id/status ─────────────────────────────────────────
 router.put('/api/admin/orders/:id/status', authenticateAdmin, async (req, res) => {
-  const { status, expected_delivery, delivery_date, admin_note } = req.body;
-  if (!status) return res.status(400).json({ error: 'status is required' });
-
+  let id, canonicalStatus, expectedDelivery, actualDelivery, adminNote;
   try {
-    const result = await pool.query(`
+    id = positiveId(req.params.id);
+    canonicalStatus = normalizeAdminOrderStatus(req.body?.status);
+    if (!canonicalStatus) throw new CheckoutError(400, 'Please select a valid order status');
+    expectedDelivery = normalizeOptionalDate(req.body?.expected_delivery, 'Expected delivery date');
+    actualDelivery = normalizeOptionalDate(req.body?.delivery_date, 'Delivery date');
+    if (req.body?.admin_note != null && typeof req.body.admin_note !== 'string') {
+      throw new CheckoutError(400, 'Admin note must be text');
+    }
+    adminNote = req.body?.admin_note ? req.body.admin_note : null;
+    if (adminNote && adminNote.length > 2000) {
+      throw new CheckoutError(400, 'Admin note cannot exceed 2000 characters');
+    }
+  } catch (err) {
+    return res.status(err instanceof CheckoutError ? err.status : 400).json({ error: err.message });
+  }
+
+  let client;
+  try {
+    client = await pool.connect();
+    await client.query('BEGIN');
+    const existing = await client.query('SELECT id FROM orders WHERE id=$1 FOR UPDATE', [id]);
+    if (existing.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Order not found' });
+    }
+
+    const result = await client.query(`
       UPDATE orders
       SET status=$1, expected_delivery=$2, delivery_date=$3, admin_note=$4
       WHERE id=$5
@@ -380,43 +434,32 @@ router.put('/api/admin/orders/:id/status', authenticateAdmin, async (req, res) =
         AND (status=$1 OR NOT EXISTS (SELECT 1 FROM shipping_jobs WHERE order_id=orders.id AND state IN ('queued','retry','processing')))
         AND NOT (LOWER($1)='cancelled' AND shipment_id IS NOT NULL)
       RETURNING id, user_id, status, expected_delivery, delivery_date, admin_note
-    `, [status, expected_delivery || null, delivery_date || null, admin_note || null, parseInt(req.params.id)]);
+    `, [canonicalStatus, expectedDelivery, actualDelivery, adminNote, id]);
 
-    if (result.rows.length === 0) return res.status(409).json({ error: 'Order update blocked: check pending payment/booking. Cancel existing shipments in Shiprocket first; local status changes do not cancel courier pickups.' });
+    if (result.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(409).json({ error: 'Order update blocked: check pending payment/booking. Cancel existing shipments in Shiprocket first; local status changes do not cancel courier pickups.' });
+    }
 
     const updated = result.rows[0];
+
+    // ── Reverse affiliate commission on cancellation / RTO / courier loss ───
+    if (['Cancelled', 'RTO', 'Lost', 'Damaged', 'Destroyed'].includes(canonicalStatus)) {
+      await reverseCommission(client, id, `Commission reversed for ${canonicalStatus} Order #${id}`);
+    }
+
+    await client.query('COMMIT');
     if (updated.user_id) {
       await deleteCache(CACHE_KEYS.USER_ORDERS(updated.user_id)).catch(() => {});
     }
 
-    // ── Reverse affiliate commission on cancellation ───────────────────────
-    if (status.toLowerCase() === 'cancelled') {
-      const commCheck = await pool.query(
-        "SELECT * FROM commissions WHERE order_id=$1 AND status='APPROVED'",
-        [parseInt(req.params.id)]
-      );
-      if (commCheck.rows.length > 0) {
-        const comm = commCheck.rows[0];
-        await pool.query("UPDATE commissions SET status='CANCELLED' WHERE id=$1", [comm.id]);
-        await pool.query(`
-          UPDATE affiliate_wallets
-          SET current_balance = GREATEST(0, current_balance - $1),
-              total_earned    = GREATEST(0, total_earned    - $1),
-              updated_at      = NOW()
-          WHERE affiliate_id = $2
-        `, [comm.commission_amount, comm.affiliate_id]);
-        await pool.query(`
-          INSERT INTO wallet_transactions (affiliate_id, transaction_type, amount, description, reference_id)
-          VALUES ($1, 'REVERSAL', $2, $3, $4)
-        `, [comm.affiliate_id, -comm.commission_amount,
-            `Commission reversed for cancelled Order #${req.params.id}`, comm.id]);
-      }
-    }
-
     res.json({ success: true, order: updated });
   } catch (err) {
+    if (client) await client.query('ROLLBACK').catch(() => {});
     console.error('Admin order status update error:', err);
     res.status(500).json({ error: 'Failed to update order status' });
+  } finally {
+    if (client) client.release();
   }
 });
 
@@ -427,7 +470,7 @@ router.post('/api/admin/orders/:id/push-shiprocket', authenticateAdmin, async (r
     res.status(job.state === 'completed' ? 200 : 202).json({ success: true, state: job.state,
       message: job.state === 'completed' ? 'Pickup is already confirmed.' : 'Shipment queued. Refresh the order to see booking progress.' });
   } catch (err) {
-    res.status(err.status || 503).json({ error: err instanceof ShippingError ? err.message : 'Unable to queue shipment. Check the saved order and try again.' });
+    res.status(err.status || 503).json({ error: (err instanceof ShippingError || err instanceof CheckoutError) ? err.message : 'Unable to queue shipment. Check the saved order and try again.' });
   }
 });
 
@@ -442,7 +485,7 @@ router.post('/api/admin/orders/:id/refresh-tracking', authenticateAdmin, async (
     res.json({ success: true, status: order.status, tracking_status: order.tracking_status,
       estimated_delivery: order.estimated_delivery, courier_name: order.courier_name });
   } catch (err) {
-    res.status(err.status || 503).json({ error: err instanceof ShippingError ? err.message : 'Unable to refresh tracking. Please try again.' });
+    res.status(err.status || 503).json({ error: (err instanceof ShippingError || err instanceof CheckoutError) ? err.message : 'Unable to refresh tracking. Please try again.' });
   }
 });
 

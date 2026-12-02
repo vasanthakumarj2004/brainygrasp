@@ -37,10 +37,35 @@
     .badge{display:inline-block;padding:3px 9px;border-radius:6px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.3px}
     .b-placed{background:rgba(79,126,247,.15);color:var(--blue)}
     .b-confirmed{background:rgba(139,92,246,.15);color:var(--purple)}
-    .b-shipped{background:rgba(234,179,8,.12);color:var(--yellow)}
+    .b-shipped,.b-out-for-delivery{background:rgba(234,179,8,.12);color:var(--yellow)}
     .b-delivered{background:rgba(34,197,94,.12);color:var(--green)}
-    .b-cancelled{background:rgba(239,68,68,.12);color:var(--red)}
+    .b-cancelled,.b-rto,.b-lost,.b-damaged,.b-destroyed{background:rgba(239,68,68,.12);color:var(--red)}
     .b-paid{background:rgba(20,184,166,.12);color:#14b8a6}
+    .b-payment-pending{background:rgba(249,115,22,.15);color:var(--orange)}
+    .sub-status{font-size:11px;color:var(--muted);margin-top:3px;line-height:1.4}
+    .btn-push-shipment{padding:6px 12px;border-radius:7px;border:1px solid rgba(79,126,247,.35);background:rgba(79,126,247,.14);color:#93c5fd;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;transition:.15s;white-space:nowrap}
+    .btn-push-shipment:hover{background:var(--blue);color:#fff;border-color:var(--blue)}
+    .btn-action-primary,.btn-action-secondary{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;text-decoration:none;transition:.15s}
+    .btn-action-primary{background:var(--blue);color:#fff;border:none}
+    .btn-action-primary:hover:not(:disabled){background:#3d6ae5}
+    .btn-action-secondary{background:var(--surface);color:var(--text);border:1px solid var(--border)}
+    .btn-action-secondary:hover:not(:disabled){border-color:var(--blue);color:#93c5fd}
+    .btn-action-primary:disabled,.btn-action-secondary:disabled{opacity:.5;cursor:not-allowed}
+    .payment-review-alert{grid-column:1/-1;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.35);border-radius:10px;padding:12px 14px;color:#fecaca}
+    .payment-review-alert label{color:#fca5a5 !important}
+    #modalShipment{margin-bottom:20px}
+    .shipment-card{padding:14px 16px;background:var(--surface);border:1px solid var(--border);border-radius:10px;font-size:13px;display:flex;flex-direction:column;gap:10px}
+    .shipment-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+    .shipment-meta{color:var(--text);line-height:1.5}
+    .shipment-note{font-size:12px;color:var(--muted);line-height:1.5}
+    .shipment-error{color:#fca5a5;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.28);border-radius:8px;padding:8px 10px;font-size:12px}
+    .shipment-links{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    .parcel-inputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:10px}
+    .parcel-inputs label{font-size:11px;font-weight:600;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+    .parcel-inputs input{background:var(--card);border:1px solid var(--border);border-radius:7px;padding:7px 10px;color:var(--text);font-size:13px;font-family:inherit;width:100%}
+    .packing-details summary{cursor:pointer;font-weight:600;color:#93c5fd;margin-bottom:6px}
+    .packing-table-wrap{max-height:240px;overflow:auto;margin-top:8px;border:1px solid var(--border);border-radius:8px}
+    .packing-table-wrap table{font-size:12px}
     .no-data{text-align:center;padding:40px;color:var(--muted)}
     .pagination{display:flex;align-items:center;justify-content:space-between;padding:16px;border-top:1px solid var(--border)}
     .page-info{font-size:12px;color:var(--muted)}
@@ -114,6 +139,7 @@
     <!-- Filters -->
     <div class="filters">
       <button class="filter-btn active" data-status="all">All</button>
+      <button class="filter-btn" data-status="payment pending">Payment Pending</button>
       <button class="filter-btn" data-status="placed">Placed</button>
       <button class="filter-btn" data-status="paid">Paid</button>
       <button class="filter-btn" data-status="confirmed">Confirmed</button>
@@ -125,7 +151,7 @@
       <button class="filter-btn" data-status="payment_review">Payment review / refunds</button>
       <div class="search-box">
         <i class="fas fa-search"></i>
-        <input type="text" id="searchInput" placeholder="Search order, customer, AWB...">
+        <input type="text" id="searchInput" placeholder="Search order #, customer, email, AWB...">
       </div>
     </div>
 
@@ -189,6 +215,7 @@
             <div class="form-group">
               <label>Status</label>
               <select id="statusSelect">
+                <option value="Payment Pending">Payment Pending</option>
                 <option value="Placed">Placed</option>
                 <option value="Paid">Paid</option>
                 <option value="Confirmed">Confirmed</option>
@@ -197,6 +224,9 @@
                 <option value="Delivered">Delivered</option>
                 <option value="RTO">RTO</option>
                 <option value="Cancelled">Cancelled</option>
+                <option value="Lost">Lost</option>
+                <option value="Damaged">Damaged</option>
+                <option value="Destroyed">Destroyed</option>
               </select>
             </div>
             <div class="form-group">

@@ -58,4 +58,30 @@ async function ensureCommissionSecurity(pool) {
   finally { db.release(); }
 }
 
-module.exports = { payable, credit, confirmCodCollection, ensureCommissionSecurity };
+async function reverseCommission(db, orderId, reason) {
+  const { rows } = await db.query(
+    "SELECT * FROM commissions WHERE order_id=$1 AND status IN ('APPROVED', 'PENDING') FOR UPDATE",
+    [orderId]
+  );
+  for (const comm of rows) {
+    await db.query("UPDATE commissions SET status='CANCELLED' WHERE id=$1", [comm.id]);
+    if (comm.status === 'APPROVED') {
+      await db.query(
+        `UPDATE affiliate_wallets
+         SET current_balance = GREATEST(0, current_balance - $1),
+             total_earned    = GREATEST(0, total_earned    - $1),
+             updated_at      = NOW()
+         WHERE affiliate_id = $2`,
+        [comm.commission_amount, comm.affiliate_id]
+      );
+      await db.query(
+        `INSERT INTO wallet_transactions (affiliate_id, transaction_type, amount, description, reference_id)
+         VALUES ($1, 'REVERSAL', $2, $3, $4)`,
+        [comm.affiliate_id, -comm.commission_amount, reason || `Commission reversed for Order #${orderId}`, comm.id]
+      );
+    }
+  }
+  return rows.length;
+}
+
+module.exports = { payable, credit, confirmCodCollection, ensureCommissionSecurity, reverseCommission };

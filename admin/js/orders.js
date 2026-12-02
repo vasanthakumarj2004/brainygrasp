@@ -12,16 +12,43 @@
   let currentPage = 1;
   let totalOrders = 0;
   let currentOrderId = null;
+  let modalRequestSeq = 0;
 
   const PAGE_SIZE = 20;
 
   function badgeClass(s) {
-    const m = {
-      placed: 'b-placed', confirmed: 'b-confirmed', shipped: 'b-shipped',
-      'out for delivery': 'b-shipped', delivered: 'b-delivered',
-      cancelled: 'b-cancelled', rto: 'b-cancelled', paid: 'b-paid'
+    const slug = String(s || 'placed').trim().toLowerCase().replace(/\s+/g, '-');
+    const known = {
+      placed: 'b-placed',
+      paid: 'b-paid',
+      confirmed: 'b-confirmed',
+      shipped: 'b-shipped',
+      'out-for-delivery': 'b-out-for-delivery',
+      delivered: 'b-delivered',
+      cancelled: 'b-cancelled',
+      canceled: 'b-cancelled',
+      rto: 'b-rto',
+      lost: 'b-lost',
+      damaged: 'b-damaged',
+      destroyed: 'b-destroyed',
+      'payment-pending': 'b-payment-pending'
     };
-    return m[(s || '').toLowerCase()] || 'b-placed';
+    return known[slug] || 'b-placed';
+  }
+
+  function fmtDisplayDate(d) {
+    if (!d) return '—';
+    const parsed = /^\d{4}-\d{2}-\d{2}$/.test(d) ? new Date(`${d}T00:00:00`) : new Date(d);
+    if (!Number.isFinite(parsed.getTime())) return '—';
+    return parsed.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+  }
+
+  function fmtDateInput(d) {
+    if (!d) return '';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(d)) return d;
+    const parsed = new Date(d);
+    if (!Number.isFinite(parsed.getTime())) return '';
+    return `${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(2, '0')}-${String(parsed.getDate()).padStart(2, '0')}`;
   }
 
   async function loadOrders() {
@@ -67,31 +94,35 @@
   }
 
   async function refreshTracking(id, btn) {
-    if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>'; }
+    const originalHTML = btn ? btn.innerHTML : '';
+    if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Refreshing...'; }
     try {
       const res = await adminFetch(`/admin/orders/${id}/refresh-tracking`, { method: 'POST' });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (res.ok && data.success) {
         showToast(`✅ Status updated: ${data.tracking_status || data.status}`, 'ok');
-        loadOrders();
-      } else {
-        showToast(`❌ ${data.error || 'Refresh failed'}`, 'err');
+        await loadOrders();
+        return true;
       }
+      showToast(`❌ ${data.error || 'Refresh failed'}`, 'err');
+      return false;
     } catch (err) {
       if (err.message !== 'Session expired') showToast('❌ Network error', 'err');
+      return false;
     } finally {
-      if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-sync-alt"></i> Refresh'; }
+      if (btn) { btn.disabled = false; btn.innerHTML = originalHTML || '<i class="fas fa-sync-alt"></i> Refresh courier tracking'; }
     }
   }
 
   async function pushShiprocket(id, btn, parcel) {
+    const originalHTML = btn ? btn.innerHTML : '';
     if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Booking...'; }
     try {
       const res = await adminFetch(`/admin/orders/${id}/push-shiprocket`, { method: 'POST', body: JSON.stringify(parcel ? { parcel } : {}) });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (res.ok && data.success) {
         showToast(data.message || 'Shipment queued. Check booking progress.', 'ok');
-        loadOrders();
+        await loadOrders();
         await openModal(id);
       } else {
         showToast(`❌ ${data.error || 'Shipment booking failed'}`, 'err');
@@ -99,7 +130,7 @@
     } catch (err) {
       if (err.message !== 'Session expired') showToast('❌ Network error', 'err');
     } finally {
-      if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-paper-plane"></i> Book'; }
+      if (btn) { btn.disabled = false; btn.innerHTML = originalHTML || 'Queue / resume shipment'; }
     }
   }
 
@@ -110,7 +141,7 @@
   }
   function documentLink(url, label) {
     if (typeof url !== 'string' || !/^https:\/\//i.test(url)) return '';
-    return `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+    return `<a class="btn-action-secondary" href="${esc(url)}" target="_blank" rel="noopener noreferrer"><i class="fas fa-file-pdf"></i> ${esc(label)}</a>`;
   }
 
   function renderTable(orders) {
@@ -121,7 +152,9 @@
     }
 
     tbody.innerHTML = orders.map(o => {
-      const shipStatus = o.tracking_status || o.status || 'Placed';
+      const orderStatus = o.status || 'Placed';
+      const trackingText = o.tracking_status && String(o.tracking_status).trim().toLowerCase() !== String(orderStatus).trim().toLowerCase()
+        ? `<div class="sub-status">Courier: ${esc(o.tracking_status)}</div>` : '';
       const awb = o.awb_number || '—';
       const courier = o.courier_name || '—';
       const payMode = o.payment_review ? 'PAYMENT REVIEW / REFUND' : (o.payment_method || 'COD').toUpperCase();
@@ -135,9 +168,9 @@
           <div style="font-size:11px;color:var(--muted)">${esc(o.customer_email || '—')}</div>
         </td>
         <td style="font-weight:700;color:var(--green)">${fmtRupee(o.total)}</td>
-        <td><span class="badge" style="background:#eef2ff;color:#4f46e5;font-weight:700;">${payMode}</span></td>
-        <td><span class="badge ${badgeClass(shipStatus)}">${esc(shipStatus)}</span><div style="font-size:12px">${esc(shippingState(o))}</div></td>
-        <td><span style="font-family:monospace;font-size:12px;font-weight:600;color:#334155">${esc(awb)}</span></td>
+        <td><span class="badge" style="background:#eef2ff;color:#4f46e5;font-weight:700;">${esc(payMode)}</span></td>
+        <td><span class="badge ${badgeClass(orderStatus)}">${esc(orderStatus)}</span>${trackingText}<div class="sub-status">${esc(shippingState(o))}</div></td>
+        <td><span style="font-family:monospace;font-size:12px;font-weight:600;color:#cbd5e1">${esc(awb)}</span></td>
         <td style="font-size:12px;color:var(--muted)">${esc(courier)}</td>
         <td style="font-size:12px;color:var(--muted)">${fmtDate(o.created_at)}</td>
         <td class="order-actions-cell" style="text-align:center">
@@ -153,12 +186,6 @@
       cell.addEventListener('click', event => event.stopPropagation());
     });
 
-    tbody.querySelectorAll('.btn-refresh-shipment').forEach(btn => {
-      btn.onclick = (e) => {
-        e.stopPropagation();
-        refreshTracking(btn.dataset.id, btn);
-      };
-    });
     tbody.querySelectorAll('.btn-push-shipment').forEach(btn => {
       btn.onclick = (e) => {
         e.stopPropagation();
@@ -167,10 +194,21 @@
     });
   }
 
+  function closeModal() {
+    modalRequestSeq++;
+    currentOrderId = null;
+    document.getElementById('modalOverlay')?.classList.remove('open');
+  }
+
   async function openModal(id) {
-    currentOrderId = id;
+    const reqSeq = ++modalRequestSeq;
+    currentOrderId = null;
+    const saveBtn = document.getElementById('saveStatusBtn');
+    if (saveBtn) saveBtn.disabled = true;
+
     const overlay = document.getElementById('modalOverlay');
     overlay.classList.add('open');
+    document.getElementById('modalTitle').textContent = `Order #${id}`;
     document.getElementById('modalInfo').innerHTML =
       '<div style="color:var(--muted);grid-column:1/-1">Loading…</div>';
     document.getElementById('modalShipment').innerHTML = '';
@@ -179,16 +217,21 @@
 
     try {
       const res = await adminFetch(`/admin/orders/${id}`);
-      const o = await res.json();
+      const payload = await res.json().catch(() => ({}));
+      if (reqSeq !== modalRequestSeq) return;
+      if (!res.ok) throw new Error(payload.error || `Failed to load order (HTTP ${res.status})`);
+      const o = payload;
+      currentOrderId = o.id;
+      if (saveBtn) saveBtn.disabled = false;
 
       document.getElementById('modalTitle').textContent = `Order #${o.id} · ${o.status}`;
 
       const savedAddress = o.shipping_snapshot?.address;
       const addressLine = savedAddress
         ? [savedAddress.full_name, savedAddress.line1, savedAddress.line2, savedAddress.city, savedAddress.state, savedAddress.pincode].filter(Boolean).join(', ')
-        : [o.addr_name, o.line1, o.city, o.state, o.pincode].filter(Boolean).join(', ');
+        : [o.addr_name, o.line1, o.line2, o.city, o.state, o.pincode].filter(Boolean).join(', ');
       document.getElementById('modalInfo').innerHTML = `
-        ${o.payment_review ? `<div class="info-block" style="grid-column:1/-1" role="alert"><label>Captured payment needs review</label><span>Payment ${esc(o.payment_review.payment_id)}: ${fmtRupee(o.payment_review.amount_paise / 100)} ${esc(o.payment_review.currency)}. This order was cancelled and must not be dispatched. Check this payment in the Razorpay dashboard and its existing refund status before issuing any refund. No automatic refund was issued. Record the refund reference in the admin note.</span></div>` : ''}
+        ${o.payment_review ? `<div class="info-block payment-review-alert" role="alert"><label>Captured payment needs review</label><span>Payment ${esc(o.payment_review.payment_id)}: ${fmtRupee(o.payment_review.amount_paise / 100)} ${esc(o.payment_review.currency)}. This order was cancelled and must not be dispatched. Check this payment in the Razorpay dashboard and its existing refund status before issuing any refund. No automatic refund was issued. Record the refund reference in the admin note.</span></div>` : ''}
         <div class="info-block"><label>Customer</label><span>${esc(o.customer_name || 'Guest')}</span></div>
         <div class="info-block"><label>Email</label><span>${esc(o.customer_email || '—')}</span></div>
         <div class="info-block"><label>Phone</label><span>${esc(savedAddress?.phone || o.addr_phone || '—')}</span></div>
@@ -196,8 +239,8 @@
         <div class="info-block" style="grid-column:1/-1">
           <label>Delivery Address</label><span>${esc(addressLine || '—')}</span>
         </div>
-        <div class="info-block"><label>Expected Delivery</label><span>${fmtDate(o.expected_delivery)}</span></div>
-        <div class="info-block"><label>Actual Delivery</label><span>${fmtDate(o.delivery_date)}</span></div>
+        <div class="info-block"><label>Expected Delivery</label><span>${fmtDisplayDate(o.expected_delivery)}</span></div>
+        <div class="info-block"><label>Actual Delivery</label><span>${fmtDisplayDate(o.delivery_date)}</span></div>
         <div class="info-block"><label>Order Date</label><span>${fmtDate(o.created_at)}</span></div>
         ${o.admin_note ? `<div class="info-block" style="grid-column:1/-1"><label>Admin Note</label><span>${esc(o.admin_note)}</span></div>` : ''}
       `;
@@ -207,16 +250,21 @@
         if (o.cod_collected_at) {
           info.insertAdjacentHTML('beforeend', '<div class="info-block"><label>COD collection</label><span>Funds collected</span></div>');
         } else {
-          info.insertAdjacentHTML('beforeend', '<div class="info-block"><label>COD commission held</label><button type="button" id="confirmCodCollection">Confirm COD funds collected</button></div>');
+          info.insertAdjacentHTML('beforeend', '<div class="info-block"><label>COD commission held</label><button type="button" id="confirmCodCollection" class="btn-action-primary">Confirm COD funds collected</button></div>');
           document.getElementById('confirmCodCollection').addEventListener('click', async event => {
             if (!window.confirm('Confirm only after verifying that the COD funds were collected. This releases the affiliate commission.')) return;
             const button = event.currentTarget; button.disabled = true;
             try {
               const response = await adminFetch(`/admin/orders/${o.id}/confirm-cod-collection`, { method: 'POST', body: JSON.stringify({ collected: true }) });
-              const result = await response.json();
+              const result = await response.json().catch(() => ({}));
               if (!response.ok) throw new Error(result.error || 'Unable to confirm collection');
+              showToast('✅ COD collection confirmed. Affiliate commission released.', 'ok');
+              await loadOrders();
               await openModal(o.id);
-            } catch (error) { showToast(error.message, 'error'); button.disabled = false; }
+            } catch (error) {
+              if (error.message !== 'Session expired') showToast(`❌ ${error.message}`, 'err');
+              button.disabled = false;
+            }
           });
         }
       }
@@ -225,29 +273,58 @@
       const parcel = details.parcel || o.shipping_snapshot?.parcel;
       const packing = details.packing || o.shipping_snapshot?.packing;
       const active = ['queued', 'processing', 'retry'].includes(o.shipping_job_state);
-      const canBook = !active && o.shipping_job_state !== 'completed' &&
-        !['Payment Pending', 'Cancelled', 'RTO'].includes(o.status) && (o.payment_method === 'cod' || Boolean(o.payment_verified_at));
-      shipmentEl.innerHTML = `<div style="padding:12px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px">
-        <p><strong>${esc(shippingState(o))}</strong> <button type="button" id="reloadBooking">Refresh progress</button></p>
-        <p>AWB: ${esc(o.awb_number || 'Pending')} | Courier: ${esc(o.courier_name || 'Pending')}</p>
-        ${o.shipping_job_error ? `<p role="alert" style="color:#b91c1c">${esc(o.shipping_job_error)}</p>` : ''}
-        ${parcel ? `<p>Parcel: ${esc(parcel.weight)} kg | ${esc(parcel.length)} x ${esc(parcel.breadth)} x ${esc(parcel.height)} cm | Box: ${esc(details.packageCode || o.shipping_snapshot?.packageCode || 'Manual')}</p>` : ''}
-        ${packing?.stackCm ? `<p>Pack in one stack: ${esc(packing.stackCm.length)} x ${esc(packing.stackCm.breadth)} x ${esc(packing.stackCm.height)} cm before the outer box.</p>` : ''}
-        ${packing?.placements?.length ? `<details><summary>Packing layout (${esc(packing.placements.length)} units)</summary>
-          <p>All measurements are in cm, from the same inside corner of the box. X follows length, Y follows breadth, Z is height from the bottom. Orient each wrapped unit to the listed size.</p>
-          <div style="max-height:300px;overflow:auto"><table><thead><tr><th>Product / unit</th><th>Position X, Y, Z</th><th>Length × breadth × height</th></tr></thead><tbody>
+      const isLivePrepaid = o.payment_method === 'razorpay' &&
+        Boolean(o.payment_verified_at && o.payment_id && o.razorpay_order_id) &&
+        String(o.razorpay_key_id || '').startsWith('rzp_live_');
+      const isRecoveringShipment = Boolean(details.remoteOrderId && details.shipmentId && details.awb) &&
+        ['Shipped', 'Out for Delivery', 'Delivered'].includes(o.status);
+      const statusEligible = ['Placed', 'Paid', 'Confirmed'].includes(o.status) || isRecoveringShipment;
+      const paymentEligible = o.payment_method === 'cod' || isLivePrepaid;
+      const canBook = !active && o.shipping_job_state !== 'completed' && !o.payment_review && statusEligible && paymentEligible;
+      const testPaymentNote = o.payment_method === 'razorpay' && !isLivePrepaid && o.payment_verified_at
+        ? '<p class="shipment-note">Test-mode Razorpay payments cannot book live Shiprocket shipments.</p>' : '';
+
+      shipmentEl.innerHTML = `<div class="shipment-card">
+        <div class="shipment-card-head">
+          <strong>${esc(shippingState(o))}</strong>
+          <button type="button" id="reloadBooking" class="btn-action-secondary"><i class="fas fa-sync-alt"></i> Refresh progress</button>
+        </div>
+        <p class="shipment-meta">AWB: ${esc(o.awb_number || 'Pending')} | Courier: ${esc(o.courier_name || 'Pending')}</p>
+        ${o.shipping_job_error ? `<p role="alert" class="shipment-error">${esc(o.shipping_job_error)}</p>` : ''}
+        ${testPaymentNote}
+        ${parcel ? `<p class="shipment-meta">Parcel: ${esc(parcel.weight)} kg | ${esc(parcel.length)} × ${esc(parcel.breadth)} × ${esc(parcel.height)} cm | Box: ${esc(details.packageCode || o.shipping_snapshot?.packageCode || 'Manual')}</p>` : ''}
+        ${packing?.stackCm ? `<p class="shipment-meta">Pack in one stack: ${esc(packing.stackCm.length)} × ${esc(packing.stackCm.breadth)} × ${esc(packing.stackCm.height)} cm before the outer box.</p>` : ''}
+        ${packing?.placements?.length ? `<details class="packing-details"><summary>Packing layout (${esc(packing.placements.length)} units)</summary>
+          <p class="shipment-note">All measurements are in cm, from the same inside corner of the box. X follows length, Y follows breadth, Z is height from the bottom. Orient each wrapped unit to the listed size.</p>
+          <div class="packing-table-wrap"><table><thead><tr><th>Product / unit</th><th>Position X, Y, Z</th><th>Length × breadth × height</th></tr></thead><tbody>
           ${packing.placements.map(p => `<tr><td>${esc(o.items?.[p.itemIndex]?.name || 'Product')} / ${esc(p.unit)}</td><td>${esc(p.x)}, ${esc(p.y)}, ${esc(p.z)}</td><td>${esc(p.length)} × ${esc(p.breadth)} × ${esc(p.height)}</td></tr>`).join('')}
           </tbody></table></div></details>` : ''}
-        <p>${documentLink(details.labelUrl, 'Download label')} ${documentLink(details.manifestUrl, 'Download manifest')}</p>
-        ${!parcel && canBook ? `<p>Enter the measured final parcel:</p><div style="display:flex;gap:8px;flex-wrap:wrap">${['weight','length','breadth','height'].map(key => `<label>${key === 'weight' ? 'Weight (kg)' : key + ' (cm)'}<input id="parcel_${key}" type="number" min="${key === 'weight' ? '0.001' : '0.51'}" max="${key === 'weight' ? 100 : 300}" step="0.01" style="width:90px;display:block"></label>`).join('')}</div>` : ''}
-        ${canBook ? '<p><button type="button" id="resumeBooking">Queue / resume shipment</button></p>' : ''}
-        ${o.awb_number ? '<button type="button" id="refreshRemoteTracking">Refresh courier tracking</button>' : ''}
-        <p>For cancellation, cancel the shipment in Shiprocket and refresh its tracking here. Changing a local status does not cancel a pickup.</p>
+        ${(details.labelUrl || details.manifestUrl) ? `<div class="shipment-links">${documentLink(details.labelUrl, 'Download label')}${documentLink(details.manifestUrl, 'Download manifest')}</div>` : ''}
+        ${!parcel && canBook ? `<p class="shipment-note">Enter the measured final parcel:</p><div class="parcel-inputs">${['weight','length','breadth','height'].map(key => `<label>${key === 'weight' ? 'Weight (kg)' : key + ' (cm)'}<input id="parcel_${key}" type="number" min="${key === 'weight' ? '0.001' : '0.51'}" max="${key === 'weight' ? 100 : 300}" step="0.01"></label>`).join('')}</div>` : ''}
+        ${(canBook || o.awb_number) ? `<div class="shipment-links">
+          ${canBook ? '<button type="button" id="resumeBooking" class="btn-action-primary"><i class="fas fa-paper-plane"></i> Queue / resume shipment</button>' : ''}
+          ${o.awb_number ? '<button type="button" id="refreshRemoteTracking" class="btn-action-secondary"><i class="fas fa-sync-alt"></i> Refresh courier tracking</button>' : ''}
+        </div>` : ''}
+        <p class="shipment-note">For cancellation, cancel the shipment in Shiprocket and refresh its tracking here. Changing a local status does not cancel a pickup.</p>
       </div>`;
       document.getElementById('reloadBooking').addEventListener('click', () => openModal(o.id));
-      document.getElementById('refreshRemoteTracking')?.addEventListener('click', async e => { await refreshTracking(o.id, e.currentTarget); await openModal(o.id); });
+      document.getElementById('refreshRemoteTracking')?.addEventListener('click', async e => {
+        const refreshed = await refreshTracking(o.id, e.currentTarget);
+        if (refreshed) await openModal(o.id);
+      });
       document.getElementById('resumeBooking')?.addEventListener('click', e => {
-        const manualParcel = parcel ? undefined : Object.fromEntries(['weight','length','breadth','height'].map(key => [key, Number(document.getElementById('parcel_' + key).value)]));
+        let manualParcel;
+        if (!parcel) {
+          manualParcel = Object.fromEntries(
+            ['weight', 'length', 'breadth', 'height'].map(key => [key, Number(document.getElementById('parcel_' + key)?.value)])
+          );
+          const invalid = !Number.isFinite(manualParcel.weight) || manualParcel.weight <= 0 || manualParcel.weight > 100 ||
+            ['length', 'breadth', 'height'].some(k => !Number.isFinite(manualParcel[k]) || manualParcel[k] <= 0.5 || manualParcel[k] > 300);
+          if (invalid) {
+            showToast('❌ Enter packed weight (0–100 kg) and dimensions (over 0.5–300 cm).', 'err');
+            return;
+          }
+        }
         pushShiprocket(o.id, e.currentTarget, manualParcel);
       });
 
@@ -276,26 +353,33 @@
         </div>
       `;
 
-      document.getElementById('statusSelect').value = o.status || 'Placed';
-      document.getElementById('expectedDeliveryInput').value =
-        o.expected_delivery ? o.expected_delivery.split('T')[0] : '';
-      document.getElementById('deliveryDateInput').value =
-        o.delivery_date ? o.delivery_date.split('T')[0] : '';
+      const statusSelect = document.getElementById('statusSelect');
+      statusSelect.value = o.status || 'Placed';
+      if (o.status && statusSelect.value !== o.status) {
+        const option = document.createElement('option');
+        option.value = o.status;
+        option.textContent = o.status;
+        statusSelect.appendChild(option);
+        statusSelect.value = o.status;
+      }
+      document.getElementById('expectedDeliveryInput').value = fmtDateInput(o.expected_delivery);
+      document.getElementById('deliveryDateInput').value = fmtDateInput(o.delivery_date);
       document.getElementById('adminNoteInput').value = o.admin_note || '';
     } catch (err) {
-      if (err.message !== 'Session expired') {
+      if (reqSeq === modalRequestSeq && err.message !== 'Session expired') {
         document.getElementById('modalInfo').innerHTML =
-          '<div style="color:var(--red)">Failed to load order.</div>';
+          `<div style="color:var(--red);grid-column:1/-1">${esc(err.message || 'Failed to load order.')}</div>`;
       }
     }
   }
 
-  document.getElementById('modalClose')?.addEventListener('click', () => {
-    document.getElementById('modalOverlay').classList.remove('open');
-  });
+  document.getElementById('modalClose')?.addEventListener('click', closeModal);
   document.getElementById('modalOverlay')?.addEventListener('click', (e) => {
-    if (e.target.id === 'modalOverlay') {
-      document.getElementById('modalOverlay').classList.remove('open');
+    if (e.target.id === 'modalOverlay') closeModal();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && document.getElementById('modalOverlay')?.classList.contains('open')) {
+      closeModal();
     }
   });
 
@@ -315,13 +399,14 @@
           admin_note: document.getElementById('adminNoteInput').value || null
         })
       });
+      const data = await res.json().catch(() => ({}));
 
       if (res.ok) {
         showToast('✅ Order updated successfully!', 'ok');
-        document.getElementById('modalOverlay').classList.remove('open');
+        closeModal();
         loadOrders();
       } else {
-        showToast('❌ Failed to update order', 'err');
+        showToast(`❌ ${data.error || 'Failed to update order'}`, 'err');
       }
     } catch (err) {
       if (err.message !== 'Session expired') showToast('❌ Network error', 'err');

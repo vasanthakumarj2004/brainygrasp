@@ -2,6 +2,7 @@
 
 const crypto = require('crypto');
 const { ShippingError, mapShiprocketStatus, nextTrackingStatus, eventTime, terminalTrackingStatuses } = require('./shippingPolicy');
+const { reverseCommission } = require('./commissionSecurity');
 
 function validWebhookKey(provided, secret) {
   if (typeof secret !== 'string' || secret.length < 32 || /replace_with|your_/i.test(secret) || typeof provided !== 'string') return false;
@@ -52,7 +53,11 @@ function createDeliveryTracking({ pool, invalidate = async () => {} }) {
       tracking_event_at=COALESCE($6,tracking_event_at),
       delivery_date=COALESCE(delivery_date,$7::date) WHERE id=$1 RETURNING *`,
     [order.id, status, event.srStatus, event.estimatedDelivery, event.courierName, event.eventAt, deliveredDate]);
-    return result.rows[0];
+    const updated = result.rows[0];
+    if (['Cancelled', 'RTO', 'Lost', 'Damaged', 'Destroyed'].includes(status) && updated.affiliate_id) {
+      await reverseCommission(db, updated.id, `Commission reversed for ${status} Order #${updated.id}`);
+    }
+    return updated;
   }
   async function refresh(id, payload) {
     const event = trackingEvent(payload);
