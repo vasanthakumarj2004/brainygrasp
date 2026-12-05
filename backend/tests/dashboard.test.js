@@ -183,9 +183,35 @@ test('fresh orders bypass stale cache and query only the signed-in owner', async
     assert.equal(queries[0].args[0], 7); assert.match(queries[0].sql, /WHERE o.user_id = \$1/);
     assert.equal(fresh.headers['Cache-Control'], 'private, no-store');
     assert.match(queries[0].sql, /LEFT JOIN shipping_jobs sj ON sj.order_id = o.id/);
+    assert.match(queries[0].sql, /o\.shipping_snapshot->>'autoBook' = 'false'/);
+    assert.match(queries[0].sql, /COALESCE\(o\.awb_number, o\.courier_name, o\.tracking_status\) IS NOT NULL AND o\.shipment_id IS NULL/);
     assert.match(queries[0].sql, /AS shipment_progress/);
     assert.match(queries[0].sql, /'pickup_scheduled_date', sj.details->>'pickupScheduledDate'/);
     assert.doesNotMatch(queries[0].sql, /sj\.\*|sj\.last_error|'config'|'labelUrl'|'manifestUrl'/);
+});
+
+test('manual order shipment details render cleanly on dashboard without attention warning', () => {
+    const b = browser();
+    const manualPaid = {
+        ...order,
+        status: 'Paid',
+        courier_name: 'Delhivery',
+        awb_number: 'DLV<99>',
+        tracking_status: 'Dispatched from Chennai',
+        expected_delivery: '2026-12-10',
+        shipment_progress: null,
+    };
+    b.context.renderOrders([manualPaid], 'current');
+    const cardHtml = b.elements.get('currentOrdersList').innerHTML;
+    assert.match(cardHtml, /Courier: Delhivery/);
+    assert.match(cardHtml, /Tracking number \(AWB\): DLV&lt;99&gt;/);
+    assert.match(cardHtml, /Courier status: Dispatched from Chennai/);
+
+    const trackingHtml = b.context.renderTrackingBar(manualPaid);
+    assert.doesNotMatch(trackingHtml, /needs attention/);
+    assert.match(trackingHtml, /Courier: <strong>Delhivery<\/strong>/);
+    assert.match(trackingHtml, /Tracking number \(AWB\): <strong>DLV&lt;99&gt;<\/strong>/);
+    assert.match(trackingHtml, /10 Dec 2026/);
 });
 
 test('shipment preparation, retry and pickup scheduling appear without inventing collection', () => {

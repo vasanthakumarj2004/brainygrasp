@@ -97,6 +97,7 @@
     .form-group label{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;display:block;margin-bottom:5px}
     .form-group select,.form-group input,.form-group textarea{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:9px 12px;color:var(--text);font-size:13px;font-family:inherit;outline:none;transition:.15s}
     .form-group select:focus,.form-group input:focus,.form-group textarea:focus{border-color:var(--blue)}
+    .form-group select:disabled,.form-group input:disabled,.form-group textarea:disabled{opacity:.55;cursor:not-allowed}
     .form-group textarea{resize:vertical;min-height:60px}
     @media(max-width:600px){.info-grid,.form-row{grid-template-columns:1fr}}
     .btn-save{background:var(--blue);color:#fff;border:none;padding:10px 24px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;transition:.15s;display:flex;align-items:center;gap:6px}
@@ -198,8 +199,8 @@
         <div class="section-title">Customer & Delivery</div>
         <div class="info-grid" id="modalInfo"></div>
 
-        <!-- Shipment Info -->
-        <div class="section-title">Shiprocket Info</div>
+        <!-- Shipment Summary -->
+        <div class="section-title">Manual Shipment Summary</div>
         <div id="modalShipment"></div>
 
         <!-- Products -->
@@ -209,12 +210,13 @@
         <!-- Totals -->
         <div id="modalTotals" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border)"></div>
 
-        <!-- Update Status -->
+        <!-- Update Order & Manual Shipment -->
         <div class="update-form">
-          <div class="section-title">Update Order</div>
+          <div class="section-title">Update Order &amp; Manual Shipment</div>
+          <p id="manualShipmentHint" class="shipment-note" style="margin-bottom:12px;display:none"></p>
           <div class="form-row">
             <div class="form-group">
-              <label>Status</label>
+              <label for="statusSelect">Order Status</label>
               <select id="statusSelect">
                 <option value="Payment Pending">Payment Pending</option>
                 <option value="Placed">Placed</option>
@@ -231,22 +233,36 @@
               </select>
             </div>
             <div class="form-group">
-              <label>Expected Delivery</label>
-              <input type="date" id="expectedDeliveryInput">
+              <label for="trackingStatusInput">Courier / Tracking Status</label>
+              <input type="text" id="trackingStatusInput" maxlength="100" placeholder="e.g. Picked Up, In Transit, Delivered">
             </div>
           </div>
           <div class="form-row">
             <div class="form-group">
-              <label>Actual Delivery Date</label>
+              <label for="courierNameInput">Courier Name</label>
+              <input type="text" id="courierNameInput" maxlength="100" placeholder="e.g. Delhivery, Blue Dart, DTDC">
+            </div>
+            <div class="form-group">
+              <label for="awbNumberInput">AWB / Tracking Number</label>
+              <input type="text" id="awbNumberInput" maxlength="100" placeholder="e.g. AWB123456789">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="expectedDeliveryInput">Expected Delivery</label>
+              <input type="date" id="expectedDeliveryInput">
+            </div>
+            <div class="form-group">
+              <label for="deliveryDateInput">Actual Delivery Date</label>
               <input type="date" id="deliveryDateInput">
             </div>
           </div>
           <div class="form-group" style="margin-bottom:12px">
-            <label>Admin Note</label>
-            <textarea id="adminNoteInput" placeholder="Internal note (not shown to customer)"></textarea>
+            <label for="adminNoteInput">Admin Note</label>
+            <textarea id="adminNoteInput" maxlength="2000" placeholder="Internal note (not shown to customer)"></textarea>
           </div>
           <button class="btn-save" id="saveStatusBtn">
-            <i class="fas fa-save"></i> Save Changes
+            <i class="fas fa-save"></i> Save Order &amp; Shipment
           </button>
         </div>
       </div>

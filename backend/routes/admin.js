@@ -58,6 +58,17 @@ function normalizeOptionalDate(value, label) {
   return trimmed;
 }
 
+function normalizeOptionalShortText(value, label, maxLength = 100) {
+  if (value == null) return null;
+  if (typeof value !== 'string') throw new CheckoutError(400, `${label} must be text`);
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  if (trimmed.length > maxLength) {
+    throw new CheckoutError(400, `${label} cannot exceed ${maxLength} characters`);
+  }
+  return trimmed;
+}
+
 
 // ── Admin Auth Middleware ─────────────────────────────────────────────────────
 function authenticateAdmin(req, res, next) {
@@ -522,19 +533,28 @@ router.get('/api/admin/orders/:id', authenticateAdmin, async (req, res) => {
 // ── PUT /api/admin/orders/:id/status ─────────────────────────────────────────
 router.put('/api/admin/orders/:id/status', authenticateAdmin, async (req, res) => {
   let id, canonicalStatus, expectedDelivery, actualDelivery, adminNote;
+  let hasCourier, courierName, hasAwb, awbNumber, hasTrackingStatus, trackingStatus, setsTrackingDetails;
   try {
+    const body = (req.body && typeof req.body === 'object' && !Array.isArray(req.body)) ? req.body : {};
     id = positiveId(req.params.id);
-    canonicalStatus = normalizeAdminOrderStatus(req.body?.status);
+    canonicalStatus = normalizeAdminOrderStatus(body.status);
     if (!canonicalStatus) throw new CheckoutError(400, 'Please select a valid order status');
-    expectedDelivery = normalizeOptionalDate(req.body?.expected_delivery, 'Expected delivery date');
-    actualDelivery = normalizeOptionalDate(req.body?.delivery_date, 'Delivery date');
-    if (req.body?.admin_note != null && typeof req.body.admin_note !== 'string') {
+    expectedDelivery = normalizeOptionalDate(body.expected_delivery, 'Expected delivery date');
+    actualDelivery = normalizeOptionalDate(body.delivery_date, 'Delivery date');
+    if (body.admin_note != null && typeof body.admin_note !== 'string') {
       throw new CheckoutError(400, 'Admin note must be text');
     }
-    adminNote = req.body?.admin_note ? req.body.admin_note : null;
+    adminNote = body.admin_note ? body.admin_note : null;
     if (adminNote && adminNote.length > 2000) {
       throw new CheckoutError(400, 'Admin note cannot exceed 2000 characters');
     }
+    hasCourier = Object.hasOwn(body, 'courier_name') && body.courier_name !== undefined;
+    hasAwb = Object.hasOwn(body, 'awb_number') && body.awb_number !== undefined;
+    hasTrackingStatus = Object.hasOwn(body, 'tracking_status') && body.tracking_status !== undefined;
+    courierName = hasCourier ? normalizeOptionalShortText(body.courier_name, 'Courier name', 100) : null;
+    awbNumber = hasAwb ? normalizeOptionalShortText(body.awb_number, 'AWB / tracking number', 100) : null;
+    trackingStatus = hasTrackingStatus ? normalizeOptionalShortText(body.tracking_status, 'Courier tracking status', 100) : null;
+    setsTrackingDetails = Boolean(courierName || awbNumber || trackingStatus);
   } catch (err) {
     return res.status(err instanceof CheckoutError ? err.status : 400).json({ error: err.message });
   }
@@ -551,19 +571,44 @@ router.put('/api/admin/orders/:id/status', authenticateAdmin, async (req, res) =
 
     const result = await client.query(`
       UPDATE orders
-      SET status=$1, expected_delivery=$2, delivery_date=$3, admin_note=$4
+      SET status=$1,
+          expected_delivery=$2,
+          delivery_date=$3,
+          admin_note=$4,
+          estimated_delivery = CASE WHEN shipment_id IS NULL THEN NULL ELSE estimated_delivery END,
+          courier_name = CASE WHEN $6 THEN $7 ELSE courier_name END,
+          awb_number = CASE WHEN $8 THEN $9 ELSE awb_number END,
+          tracking_status = CASE WHEN $10 THEN $11 ELSE tracking_status END,
+          tracking_event_at = CASE
+            WHEN COALESCE(
+              CASE WHEN $6 THEN $7 ELSE courier_name END,
+              CASE WHEN $8 THEN $9 ELSE awb_number END,
+              CASE WHEN $10 THEN $11 ELSE tracking_status END
+            ) IS NULL THEN NULL
+            WHEN ($6 AND courier_name IS DISTINCT FROM $7)
+              OR ($8 AND awb_number IS DISTINCT FROM $9)
+              OR ($10 AND tracking_status IS DISTINCT FROM $11)
+              OR ($12 AND status IS DISTINCT FROM $1)
+            THEN NOW()
+            ELSE tracking_event_at
+          END
       WHERE id=$5
-        AND (payment_method='cod' OR checkout_key IS NULL OR payment_verified_at IS NOT NULL OR LOWER($1) = 'payment pending'
-          OR (payment_review IS NOT NULL AND status=$1))
-        AND (payment_review IS NULL OR status=$1)
+        AND (payment_method='cod' OR checkout_key IS NULL OR payment_verified_at IS NOT NULL
+          OR (LOWER($1) = 'payment pending' AND NOT $12)
+          OR (payment_review IS NOT NULL AND status=$1 AND NOT $12))
+        AND (payment_review IS NULL OR (status=$1 AND NOT $12))
         AND (status=$1 OR NOT EXISTS (SELECT 1 FROM shipping_jobs WHERE order_id=orders.id AND state IN ('queued','retry','processing')))
         AND NOT (LOWER($1)='cancelled' AND shipment_id IS NOT NULL)
-      RETURNING id, user_id, status, expected_delivery, delivery_date, admin_note
-    `, [canonicalStatus, expectedDelivery, actualDelivery, adminNote, id]);
+      RETURNING id, user_id, status, expected_delivery, delivery_date, admin_note,
+                courier_name, awb_number, tracking_status, tracking_event_at
+    `, [
+      canonicalStatus, expectedDelivery, actualDelivery, adminNote, id,
+      hasCourier, courierName, hasAwb, awbNumber, hasTrackingStatus, trackingStatus, setsTrackingDetails,
+    ]);
 
     if (result.rows.length === 0) {
       await client.query('ROLLBACK');
-      return res.status(409).json({ error: 'Order update blocked: check pending payment/booking. Cancel existing shipments in Shiprocket first; local status changes do not cancel courier pickups.' });
+      return res.status(409).json({ error: 'Order update blocked: unpaid or refund-review orders cannot be dispatched, and active automated shipments cannot be cancelled locally.' });
     }
 
     const updated = result.rows[0];

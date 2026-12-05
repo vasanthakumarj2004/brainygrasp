@@ -104,11 +104,15 @@ test('GET /api/admin/orders/:id validates positive ID and includes line2', async
   assert.equal((await ok.json()).line2, 'Apt 4B');
 });
 
-test('PUT /api/admin/orders/:id/status validates fields, returns 404/409 properly, and reverses commissions on RTO/Cancelled inside transaction', async t => {
+test('PUT /api/admin/orders/:id/status validates fields, saves manual shipment info, returns 404/409 properly, and reverses commissions on RTO/Cancelled inside transaction', async t => {
+  const { customerOrder } = require('../customerOrder');
+  const invalidatedUsers = [];
   const state = {
     orders: [
-      { id: 10, user_id: 7, status: 'Delivered', payment_method: 'razorpay', payment_verified_at: '2026-11-20', shipment_id: null, payment_review: null, checkout_key: 'k1', affiliate_id: 5 },
-      { id: 11, user_id: 7, status: 'Confirmed', payment_method: 'cod', shipment_id: 'SHIP1', payment_review: null, checkout_key: 'k2' },
+      { id: 10, user_id: 7, status: 'Delivered', payment_method: 'razorpay', payment_verified_at: '2026-11-20', shipment_id: null, payment_review: null, checkout_key: 'k1', affiliate_id: 5, courier_name: 'Old Courier', awb_number: 'OLD1', tracking_status: 'Delivered', tracking_event_at: '2026-11-20T00:00:00Z', estimated_delivery: '2026-11-21' },
+      { id: 11, user_id: 7, status: 'Confirmed', payment_method: 'cod', shipment_id: 'SHIP1', payment_review: null, checkout_key: 'k2', courier_name: null, awb_number: null, tracking_status: null, tracking_event_at: null, estimated_delivery: null },
+      { id: 12, user_id: 8, status: 'Payment Pending', payment_method: 'razorpay', payment_verified_at: null, shipment_id: null, payment_review: null, checkout_key: 'k3', courier_name: null, awb_number: null, tracking_status: null, tracking_event_at: null, estimated_delivery: null },
+      { id: 13, user_id: 8, status: 'Cancelled', payment_method: 'razorpay', payment_verified_at: null, shipment_id: null, payment_review: { state: 'needs_review' }, checkout_key: 'k4', courier_name: null, awb_number: null, tracking_status: null, tracking_event_at: null, estimated_delivery: null },
     ],
     commissions: [{ id: 101, order_id: 10, affiliate_id: 5, commission_amount: 120, status: 'APPROVED' }],
     wallet: { affiliate_id: 5, current_balance: 200, total_earned: 200 },
@@ -127,9 +131,46 @@ test('PUT /api/admin/orders/:id/status validates fields, returns 404/409 properl
       if (q.startsWith('UPDATE orders SET status=$1')) {
         const order = state.orders.find(o => o.id === args[4]);
         if (!order) return { rows: [] };
-        if (args[0].toLowerCase() === 'cancelled' && order.shipment_id) return { rows: [] };
-        Object.assign(order, { status: args[0], expected_delivery: args[1], delivery_date: args[2], admin_note: args[3] });
-        return { rows: [{ id: order.id, user_id: order.user_id, status: order.status, expected_delivery: order.expected_delivery, delivery_date: order.delivery_date, admin_note: order.admin_note }] };
+        const [status, expectedDelivery, deliveryDate, adminNote, , hasCourier, courierName, hasAwb, awbNumber, hasTrackingStatus, trackingStatus, setsTracking] = args;
+        const paidOrCod = order.payment_method === 'cod' || !order.checkout_key || Boolean(order.payment_verified_at);
+        const pendingAllowed = status.toLowerCase() === 'payment pending' && !setsTracking;
+        const reviewAllowed = Boolean(order.payment_review) && order.status === status && !setsTracking;
+        if (!paidOrCod && !pendingAllowed && !reviewAllowed) return { rows: [] };
+        if (order.payment_review && (order.status !== status || setsTracking)) return { rows: [] };
+        if (status.toLowerCase() === 'cancelled' && order.shipment_id) return { rows: [] };
+
+        const nextCourier = hasCourier ? courierName : order.courier_name;
+        const nextAwb = hasAwb ? awbNumber : order.awb_number;
+        const nextTracking = hasTrackingStatus ? trackingStatus : order.tracking_status;
+        const trackingChanged =
+          (hasCourier && nextCourier !== order.courier_name) ||
+          (hasAwb && nextAwb !== order.awb_number) ||
+          (hasTrackingStatus && nextTracking !== order.tracking_status) ||
+          (setsTracking && status !== order.status);
+        const nextEventAt = (!nextCourier && !nextAwb && !nextTracking)
+          ? null
+          : trackingChanged ? '2026-12-05T06:00:00Z' : order.tracking_event_at;
+
+        Object.assign(order, {
+          status,
+          expected_delivery: expectedDelivery,
+          delivery_date: deliveryDate,
+          admin_note: adminNote,
+          estimated_delivery: order.shipment_id ? order.estimated_delivery : null,
+          courier_name: nextCourier,
+          awb_number: nextAwb,
+          tracking_status: nextTracking,
+          tracking_event_at: nextEventAt,
+        });
+        return {
+          rows: [{
+            id: order.id, user_id: order.user_id, status: order.status,
+            expected_delivery: order.expected_delivery, delivery_date: order.delivery_date,
+            admin_note: order.admin_note, courier_name: order.courier_name,
+            awb_number: order.awb_number, tracking_status: order.tracking_status,
+            tracking_event_at: order.tracking_event_at,
+          }],
+        };
       }
       if (q.startsWith("SELECT * FROM commissions WHERE order_id=$1 AND status IN ('APPROVED', 'PENDING')")) {
         return { rows: structuredClone(state.commissions.filter(c => c.order_id === args[0] && ['APPROVED', 'PENDING'].includes(c.status))) };
@@ -152,21 +193,63 @@ test('PUT /api/admin/orders/:id/status validates fields, returns 404/409 properl
     },
   };
   const pool = { connect: async () => client, query: client.query };
-  const base = await startAdminApp(t, pool);
+  const base = await startAdminApp(t, pool, {
+    deps: {
+      '../redisClient': {
+        deleteCache: async key => { invalidatedUsers.push(key); },
+        clearCachePattern: async () => {},
+        CACHE_KEYS: { USER_ORDERS: id => `orders:${id}` },
+      },
+    },
+  });
 
-  // Input validation
+  // Input validation (status, date, and manual shipment text bounds)
   assert.equal((await fetch(`${base}/api/admin/orders/bad/status`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'RTO' }) })).status, 400);
   assert.equal((await fetch(`${base}/api/admin/orders/10/status`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'InventedStatus' }) })).status, 400);
   assert.equal((await fetch(`${base}/api/admin/orders/10/status`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'RTO', expected_delivery: '2026-02-30' }) })).status, 400);
+  assert.equal((await fetch(`${base}/api/admin/orders/10/status`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'Shipped', courier_name: 'x'.repeat(101) }) })).status, 400);
+  assert.equal((await fetch(`${base}/api/admin/orders/10/status`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'Shipped', awb_number: 12345 }) })).status, 400);
+  assert.equal((await fetch(`${base}/api/admin/orders/10/status`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'Shipped', tracking_status: 'x'.repeat(101) }) })).status, 400);
 
   // Missing order returns 404
   assert.equal((await fetch(`${base}/api/admin/orders/999/status`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'RTO' }) })).status, 404);
 
-  // Guarded conflict returns 409
+  // Guarded conflicts: legacy automated shipment cancel, unpaid dispatch, and payment-review dispatch return 409
   const conflict = await fetch(`${base}/api/admin/orders/11/status`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'Cancelled' }) });
   assert.equal(conflict.status, 409);
+  assert.equal((await fetch(`${base}/api/admin/orders/12/status`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'Shipped', courier_name: 'Delhivery', awb_number: 'AWB12' }) })).status, 409);
+  assert.equal((await fetch(`${base}/api/admin/orders/12/status`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'Payment Pending', awb_number: 'AWB12' }) })).status, 409);
+  assert.equal((await fetch(`${base}/api/admin/orders/13/status`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'Cancelled', awb_number: 'AWB13' }) })).status, 409);
+  // Refund note only on payment_review order still succeeds
+  assert.equal((await fetch(`${base}/api/admin/orders/13/status`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'Cancelled', admin_note: 'Refund ref #RF1' }) })).status, 200);
 
-  // RTO reverses affiliate commission transactionally
+  // Manual shipment creation on COD order updates courier, AWB, tracking status, invalidates cache, and projects safely to customer
+  const shipRes = await fetch(`${base}/api/admin/orders/11/status`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      status: 'Shipped',
+      courier_name: '  Delhivery ',
+      awb_number: ' AWB7788 ',
+      tracking_status: ' Picked Up ',
+      expected_delivery: '2026-12-10',
+      admin_note: 'Internal packing note',
+    }),
+  });
+  assert.equal(shipRes.status, 200);
+  const shipBody = await shipRes.json();
+  assert.equal(shipBody.order.courier_name, 'Delhivery');
+  assert.equal(shipBody.order.awb_number, 'AWB7788');
+  assert.equal(shipBody.order.tracking_status, 'Picked Up');
+  assert.equal(shipBody.order.tracking_event_at, '2026-12-05T06:00:00Z');
+  assert.ok(invalidatedUsers.includes('orders:7'));
+  const projected = customerOrder(state.orders[1]);
+  assert.equal(projected.courier_name, 'Delhivery');
+  assert.equal(projected.awb_number, 'AWB7788');
+  assert.equal(projected.tracking_status, 'Picked Up');
+  assert.equal(Object.hasOwn(projected, 'admin_note'), false);
+
+  // RTO preserves omitted tracking fields and reverses affiliate commission transactionally
   state.events.length = 0;
   const rtoRes = await fetch(`${base}/api/admin/orders/10/status`, {
     method: 'PUT',
@@ -177,12 +260,27 @@ test('PUT /api/admin/orders/:id/status validates fields, returns 404/409 properl
   const rtoBody = await rtoRes.json();
   assert.equal(rtoBody.order.status, 'RTO');
   assert.equal(rtoBody.order.expected_delivery, '2026-11-29');
+  assert.equal(rtoBody.order.courier_name, 'Old Courier');
+  assert.equal(rtoBody.order.awb_number, 'OLD1');
   assert.deepEqual(state.events, ['BEGIN', 'COMMIT']);
   assert.equal(state.commissions[0].status, 'CANCELLED');
   assert.equal(state.wallet.current_balance, 80);
   assert.equal(state.wallet.total_earned, 80);
   assert.equal(state.tx.length, 1);
   assert.equal(state.tx[0].amount, -120);
+
+  // Explicit empty strings clear manual tracking details & tracking_event_at
+  const clearRes = await fetch(`${base}/api/admin/orders/10/status`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status: 'RTO', courier_name: '', awb_number: null, tracking_status: '  ' }),
+  });
+  assert.equal(clearRes.status, 200);
+  const cleared = await clearRes.json();
+  assert.equal(cleared.order.courier_name, null);
+  assert.equal(cleared.order.awb_number, null);
+  assert.equal(cleared.order.tracking_status, null);
+  assert.equal(cleared.order.tracking_event_at, null);
 });
 
 test('deliveryTracking reverses APPROVED commission when courier reports RTO on affiliate order', async () => {
@@ -238,11 +336,14 @@ test('reverseCommission cancels PENDING commissions without deducting wallet bal
   assert.equal(walletUpdates, 0);
 });
 
-test('admin/orders.html and admin/js/orders.js handle errors, stale modals, live-only booking, and status messages', async () => {
+test('admin/orders.html and admin/js/orders.js support manual shipment workflow without Shiprocket parcel booking UI', async () => {
   const html = fs.readFileSync(path.join(root, 'admin/orders.html'), 'utf8');
   assert.match(html, /data-status="payment pending"/);
   assert.match(html, /<option value="Payment Pending">Payment Pending<\/option>/);
-  assert.match(html, /\.btn-push-shipment\{/);
+  assert.match(html, /id="courierNameInput"/);
+  assert.match(html, /id="awbNumberInput"/);
+  assert.match(html, /id="trackingStatusInput"/);
+  assert.doesNotMatch(html, /Shiprocket Info/);
 
   const elements = new Map();
   function makeEl(id) {
@@ -257,9 +358,7 @@ test('admin/orders.html and admin/js/orders.js handle errors, stale modals, live
     };
   }
   for (const match of html.matchAll(/id="([^"]+)"/g)) elements.set(match[1], makeEl(match[1]));
-  for (const id of ['parcel_weight', 'parcel_length', 'parcel_breadth', 'parcel_height', 'confirmCodCollection', 'reloadBooking', 'refreshRemoteTracking', 'resumeBooking']) {
-    elements.set(id, makeEl(id));
-  }
+  elements.set('confirmCodCollection', makeEl('confirmCodCollection'));
 
   const tbody = elements.get('ordersTbody');
   const rows = [];
@@ -271,7 +370,9 @@ test('admin/orders.html and admin/js/orders.js handle errors, stale modals, live
   const toasts = [];
   const docHandlers = {};
   const deferred = [];
-  let fetchResponder = async url => {
+  const requests = [];
+  let fetchResponder = async (url, opts) => {
+    requests.push({ url, opts });
     if (url.startsWith('/admin/orders?')) {
       return {
         ok: true,
@@ -280,7 +381,7 @@ test('admin/orders.html and admin/js/orders.js handle errors, stale modals, live
           total: 2,
           orders: [
             { id: 1, status: 'Payment Pending', tracking_status: 'NEW', total: 549, payment_method: 'razorpay', created_at: '2026-11-29T00:00:00Z' },
-            { id: 2, status: 'Cancelled', tracking_status: 'PICKUP SCHEDULED', total: 649, payment_method: 'cod', created_at: '2026-11-29T00:00:00Z' },
+            { id: 2, status: 'Cancelled', tracking_status: 'PICKUP SCHEDULED', awb_number: 'AWB2', courier_name: 'DTDC', total: 649, payment_method: 'cod', created_at: '2026-11-29T00:00:00Z' },
           ],
         }),
       };
@@ -322,51 +423,45 @@ test('admin/orders.html and admin/js/orders.js handle errors, stale modals, live
   vm.runInContext(fs.readFileSync(path.join(root, 'admin/js/orders.js'), 'utf8'), context);
   await new Promise(resolve => setTimeout(resolve, 20));
 
-  // Primary status stays Payment Pending / Cancelled (not overwritten by raw tracking_status)
+  // Primary status stays Payment Pending / Cancelled, and manual buttons reflect whether shipment exists
   assert.match(tbody.innerHTML, /b-payment-pending">Payment Pending<\/span>/);
   assert.match(tbody.innerHTML, /b-cancelled">Cancelled<\/span><div class="sub-status">Courier: PICKUP SCHEDULED<\/div>/);
+  assert.match(tbody.innerHTML, />Create shipment<\/button>/);
+  assert.match(tbody.innerHTML, />Update shipment<\/button>/);
+  assert.doesNotMatch(tbody.innerHTML, /Parcel review needed/);
 
-  // openModal handles 404 without "Order #undefined" and disables save button
-  fetchResponder = async () => ({ ok: false, status: 404, json: async () => ({ error: 'Order not found' }) });
-  rows.push({ dataset: { id: '999' }, onclick: null });
-  // Trigger via #reloadBooking or direct tr click after re-render — test via simulated table render:
-  fetchResponder = async url => url.startsWith('/admin/orders?')
-    ? { ok: true, status: 200, json: async () => ({ total: 1, orders: [{ id: 1, status: 'Placed', total: 500, created_at: '2026-11-29' }] }) }
-    : { ok: false, status: 404, json: async () => ({ error: 'Order not found' }) };
-  elements.get('nextBtn').disabled = false;
-  elements.get('prevBtn').disabled = false;
-  await new Promise(resolve => setTimeout(resolve, 10));
-
-  // Verify stale modal race: click order 10 (slow) then order 20 (fast)
-  fetchResponder = url => new Promise(resolve => { deferred.push({ url, resolve }); });
-  // Simulate clicking a rendered row by invoking tbody.querySelectorAll hook
-  let capturedRow1 = makeEl('r1'); capturedRow1.dataset = { id: '10' };
-  let capturedRow2 = makeEl('r2'); capturedRow2.dataset = { id: '20' };
+  // Simulate clicking rows & verifying stale modal race: click order 10 (slow) then order 20 (fast)
+  const capturedRow1 = makeEl('r1'); capturedRow1.dataset = { id: '10' };
+  const capturedRow2 = makeEl('r2'); capturedRow2.dataset = { id: '20' };
   const origQSA = tbody.querySelectorAll;
   tbody.querySelectorAll = sel => sel === 'tr[data-id]' ? [capturedRow1, capturedRow2] : origQSA(sel);
-  // Trigger reload to bind row clicks
   fetchResponder = async () => ({ ok: true, status: 200, json: async () => ({ total: 40, orders: [{ id: 10, status: 'Paid', total: 500 }, { id: 20, status: 'Placed', total: 600 }] }) });
   elements.get('nextBtn').on_click();
   await new Promise(resolve => setTimeout(resolve, 20));
-  fetchResponder = url => new Promise(resolve => { deferred.push({ url, resolve }); });
+  fetchResponder = (url, opts) => new Promise(resolve => { deferred.push({ url, opts, resolve }); });
 
   const p1 = capturedRow1.onclick();
   const p2 = capturedRow2.onclick();
   assert.equal(deferred.length, 2);
-  // Resolve #20 first
   deferred[1].resolve({
     ok: true,
     status: 200,
     json: async () => ({
-      id: 20, status: 'Placed', payment_method: 'cod', total: 600, subtotal: 540, shipping: 60,
+      id: 20, status: 'Confirmed', payment_method: 'cod', total: 600, subtotal: 540, shipping: 60,
       line1: '1 Main', line2: 'Suite B', city: 'Chennai', state: 'TN', pincode: '600001',
+      courier_name: 'Blue Dart', awb_number: 'BD123', tracking_status: 'Booked',
       expected_delivery: '2026-11-30', delivery_date: null, items: [{ name: 'Toy', quantity: 1, price: 540 }],
     }),
   });
   await p2;
-  assert.equal(elements.get('modalTitle').textContent, 'Order #20 · Placed');
+  assert.equal(elements.get('modalTitle').textContent, 'Order #20 · Confirmed');
+  assert.equal(elements.get('courierNameInput').value, 'Blue Dart');
+  assert.equal(elements.get('awbNumberInput').value, 'BD123');
+  assert.equal(elements.get('trackingStatusInput').value, 'Booked');
   assert.equal(elements.get('expectedDeliveryInput').value, '2026-11-30');
+  assert.equal(elements.get('courierNameInput').disabled, false);
   assert.match(elements.get('modalInfo').innerHTML, /Suite B/);
+  assert.doesNotMatch(elements.get('modalShipment').innerHTML, /id="resumeBooking"|id="refreshRemoteTracking"|parcel_weight/);
 
   // Resolve stale #10 later — must NOT overwrite #20
   deferred[0].resolve({
@@ -375,23 +470,42 @@ test('admin/orders.html and admin/js/orders.js handle errors, stale modals, live
     json: async () => ({ id: 10, status: 'Paid', payment_method: 'razorpay', razorpay_key_id: 'rzp_test_123', payment_verified_at: '2026-11-29', total: 500, items: [] }),
   });
   await p1;
-  assert.equal(elements.get('modalTitle').textContent, 'Order #20 · Placed');
+  assert.equal(elements.get('modalTitle').textContent, 'Order #20 · Confirmed');
 
-  // Verify #saveStatusBtn surfaces backend 409 error message
-  fetchResponder = async () => ({ ok: false, status: 409, json: async () => ({ error: 'Cancel existing shipments in Shiprocket first' }) });
+  // Verify length validation prevents oversized manual shipment values before API call
+  let saveCalled = false;
+  fetchResponder = async () => { saveCalled = true; return { ok: true, status: 200, json: async () => ({ success: true }) }; };
+  elements.get('awbNumberInput').value = 'X'.repeat(101);
   await elements.get('saveStatusBtn').on_click();
-  assert.match(toasts.at(-1).msg, /Cancel existing shipments in Shiprocket first/);
-  assert.equal(toasts.at(-1).type, 'err');
+  assert.equal(saveCalled, false);
+  assert.match(toasts.at(-1).msg, /100 characters/);
 
-  // Verify manual parcel validation prevents POST when fields are empty
-  let bookingCalled = false;
-  fetchResponder = async () => { bookingCalled = true; return { ok: true, status: 202, json: async () => ({ success: true }) }; };
-  elements.get('parcel_weight').value = '';
-  elements.get('resumeBooking').on_click({ currentTarget: elements.get('resumeBooking') });
-  assert.equal(bookingCalled, false);
-  assert.match(toasts.at(-1).msg, /Enter packed weight/);
+  // Verify manual shipment payload submitted on saveStatusBtn click
+  let savedPayload = null;
+  fetchResponder = async (url, opts) => {
+    if (url === '/admin/orders/20/status') {
+      savedPayload = JSON.parse(opts.body);
+      return { ok: true, status: 200, json: async () => ({ success: true }) };
+    }
+    return { ok: true, status: 200, json: async () => ({ total: 1, orders: [] }) };
+  };
+  elements.get('statusSelect').value = 'Shipped';
+  elements.get('courierNameInput').value = 'Delhivery';
+  elements.get('awbNumberInput').value = 'DLV998877';
+  elements.get('trackingStatusInput').value = 'Picked Up';
+  await elements.get('saveStatusBtn').on_click();
+  assert.deepEqual(savedPayload, {
+    status: 'Shipped',
+    courier_name: 'Delhivery',
+    awb_number: 'DLV998877',
+    tracking_status: 'Picked Up',
+    expected_delivery: '2026-11-30',
+    delivery_date: null,
+    admin_note: null,
+  });
+  assert.equal(toasts.at(-1).type, 'ok');
 
-  // Verify test-mode Razorpay order does not enable live Shiprocket booking
+  // Verify paid test-mode Razorpay order CAN be shipped manually (no Shiprocket block)
   fetchResponder = async () => ({
     ok: true,
     status: 200,
@@ -402,6 +516,30 @@ test('admin/orders.html and admin/js/orders.js handle errors, stale modals, live
     }),
   });
   await capturedRow1.onclick();
-  assert.match(elements.get('modalShipment').innerHTML, /Test-mode Razorpay payments cannot book live Shiprocket shipments/);
-  assert.doesNotMatch(elements.get('modalShipment').innerHTML, /id="resumeBooking"/);
+  assert.equal(elements.get('courierNameInput').disabled, false);
+  assert.equal(elements.get('statusSelect').disabled, false);
+  assert.match(elements.get('modalShipment').innerHTML, /Ready to create manual shipment/);
+
+  // Verify #saveStatusBtn surfaces backend 409 error message
+  fetchResponder = async () => ({ ok: false, status: 409, json: async () => ({ error: 'Order update blocked: unpaid or refund-review orders cannot be dispatched' }) });
+  await elements.get('saveStatusBtn').on_click();
+  assert.match(toasts.at(-1).msg, /Order update blocked/);
+  assert.equal(toasts.at(-1).type, 'err');
+
+  // Verify unpaid Payment Pending Razorpay order locks dispatch inputs while allowing Admin Note
+  fetchResponder = async () => ({
+    ok: true,
+    status: 200,
+    json: async () => ({
+      id: 30, status: 'Payment Pending', payment_method: 'razorpay', payment_verified_at: null,
+      total: 500, subtotal: 500, shipping: 0, items: [],
+    }),
+  });
+  await capturedRow1.onclick();
+  assert.equal(elements.get('courierNameInput').disabled, true);
+  assert.equal(elements.get('awbNumberInput').disabled, true);
+  assert.equal(elements.get('trackingStatusInput').disabled, true);
+  assert.equal(elements.get('statusSelect').disabled, true);
+  assert.equal(elements.get('adminNoteInput').disabled, false);
+  assert.equal(elements.get('manualShipmentHint').style.display, 'block');
 });

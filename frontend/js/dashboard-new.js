@@ -97,7 +97,7 @@ function loadOrders() {
             renderOrders(orders.filter(isHistory), 'history');
             renderTracking();
             feedback('ordersFeedback', '');
-            feedback('trackingFeedback', 'Last checked ' + new Date().toLocaleTimeString('en-IN') + '. Updates come from your courier.');
+            feedback('trackingFeedback', 'Last checked ' + new Date().toLocaleTimeString('en-IN') + '. Order and shipment updates refresh automatically.');
         } catch {
             feedback('ordersFeedback', ordersLoaded ? 'Refresh failed. Showing previously loaded orders. Use Refresh to retry.' : 'Unable to load your orders. Use Refresh to retry.', true);
             feedback('trackingFeedback', ordersLoaded ? 'Tracking could not refresh. These details may be out of date. Use Refresh to retry.' : 'Tracking is unavailable. Use Refresh to retry.', true);
@@ -158,6 +158,9 @@ function renderOrders(list, type) {
             </dl>
             <p class="order-date">Estimated delivery: ${dateLabel(order.estimated_delivery || order.expected_delivery)}</p>
             ${order.delivery_date ? `<p class="order-date">Delivered on: ${dateLabel(order.delivery_date)}</p>` : ''}
+            ${order.courier_name ? `<p class="order-date">Courier: ${escapeHTML(order.courier_name)}</p>` : ''}
+            ${order.awb_number ? `<p class="order-date">Tracking number (AWB): ${escapeHTML(order.awb_number)}</p>` : ''}
+            ${order.tracking_status ? `<p class="order-date">Courier status: ${escapeHTML(order.tracking_status)}</p>` : ''}
             ${address ? `<div class="order-address"><strong>${escapeHTML(order.full_name || 'Delivery address')}</strong><br>${escapeHTML(address)}</div>` : ''}
             </details>
             <div class="order-actions"><button type="button" class="btn btn-secondary order-track" data-track-order="${escapeHTML(order.id)}" aria-label="${type === 'current' ? 'Track order' : 'View delivery details for order'} #${escapeHTML(order.id)}"><i class="fas fa-truck-fast" aria-hidden="true"></i> ${type === 'current' ? 'Track order' : 'View delivery details'}</button></div>

@@ -104,7 +104,10 @@ router.get('/api/orders', authenticateToken, async (req, res) => {
              o.courier_name, o.awb_number, (o.payment_review IS NOT NULL) AS payment_review,
              a.full_name, a.line1, a.line2,
              a.city,      a.state, a.pincode,
-             CASE WHEN sj.order_id IS NULL THEN NULL ELSE jsonb_build_object(
+             CASE WHEN sj.order_id IS NULL
+               OR o.shipping_snapshot->>'autoBook' = 'false'
+               OR (COALESCE(o.awb_number, o.courier_name, o.tracking_status) IS NOT NULL AND o.shipment_id IS NULL)
+             THEN NULL ELSE jsonb_build_object(
                'state', sj.state, 'phase', sj.phase,
                'pickup_requested', sj.details->'pickupConfirmed' = 'true'::jsonb,
                'pickup_scheduled_date', sj.details->>'pickupScheduledDate'
