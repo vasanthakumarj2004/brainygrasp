@@ -8,6 +8,12 @@
     "backend:start": "node backend/server.js",
     "frontend:start": "node frontend-server.js",
     "dev": "start \"Backend :3000\" node backend/server.js && start \"Frontend :5500\" node frontend-server.js",
+    "docker:dev": "docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d",
+    "docker:dev:build": "docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build",
+    "docker:dev:down": "docker compose -f docker-compose.yml -f docker-compose.dev.yml down",
+    "docker:dev:db": "docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d db redis",
+    "docker:prod": "docker compose up -d",
+    "docker:prod:down": "docker compose down",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "repository": {

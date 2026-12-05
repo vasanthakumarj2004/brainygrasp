@@ -377,6 +377,34 @@ async function saveAddress(token, addr) {
     city: addr.city, state: addr.state, pincode: addr.pincode
   });
 }
+function readActiveReferral() {
+  try {
+    const saved = localStorage.getItem('bg_ref');
+    if (saved && saved.trim()) return saved.trim();
+  } catch {}
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      const saved = sessionStorage.getItem('bg_ref');
+      if (saved && saved.trim()) return saved.trim();
+    }
+  } catch {}
+  try {
+    const match = typeof document !== 'undefined' && typeof document.cookie === 'string'
+      ? document.cookie.match(/(?:^|;\s*)bg_ref=([^;]+)/)
+      : null;
+    if (match && match[1]) return decodeURIComponent(match[1]).trim() || null;
+  } catch {}
+  return null;
+}
+
+function clearActiveReferral() {
+  try { localStorage.removeItem('bg_ref'); } catch {}
+  try { if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem('bg_ref'); } catch {}
+  try {
+    if (typeof document !== 'undefined') document.cookie = 'bg_ref=; path=/; max-age=0; SameSite=Lax';
+  } catch {}
+}
+
 async function refreshCartAfterOrder(token) {
   // The server removes only purchased quantities; drain newer edits safely.
   try {
@@ -386,6 +414,7 @@ async function refreshCartAfterOrder(token) {
 async function finishOnlineOrder(token, order) {
   const key = paymentStorageKey();
   if (key) localStorage.removeItem(key);
+  clearActiveReferral();
   paymentBusy = true;
   document.getElementById('btnPlaceOrder').disabled = true;
   await refreshCartAfterOrder(token);
@@ -453,7 +482,7 @@ async function placeOrder(token, payMethod) {
         checkout_key: crypto.randomUUID(), address_id: address.id,
         items: activeCart.map(item => ({ id: item.id, quantity: item.quantity || 1 })),
         promo_code: appliedPromoCode, expected_total: activeTotal,
-        payment_method: 'cod', affiliate_ref: localStorage.getItem('bg_ref') || null
+        payment_method: 'cod', affiliate_ref: readActiveReferral()
       } };
       if (!codStorageKey()) throw new Error('Please sign in again before ordering.');
       localStorage.setItem(codStorageKey(), JSON.stringify(attempt));
@@ -461,6 +490,7 @@ async function placeOrder(token, payMethod) {
     }
     const order = await apiRequest('/api/orders', token, attempt.request);
     localStorage.removeItem(codStorageKey());
+    clearActiveReferral();
     await refreshCartAfterOrder(token);
     activeCart = [];
     return order.id;
@@ -542,7 +572,7 @@ async function startRazorpay(token) {
           request: {
             checkout_key: crypto.randomUUID(), address_id: address.id,
             items: activeCart.map(item => ({ id: item.id, quantity: item.quantity || 1 })),
-            promo_code: appliedPromoCode, affiliate_ref: localStorage.getItem('bg_ref') || null
+            promo_code: appliedPromoCode, affiliate_ref: readActiveReferral()
           }
         };
         // Persist before sending so network retries use the same request key.

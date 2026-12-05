@@ -303,6 +303,131 @@ router.get('/api/admin/dashboard', authenticateAdmin, async (req, res) => {
   }
 });
 
+// ── GET /api/admin/users ──────────────────────────────────────────────────────
+router.get('/api/admin/users', authenticateAdmin, async (req, res) => {
+  const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+  const rawLimit = parseInt(req.query.limit, 10);
+  const limit = Math.max(1, Math.min(100, Number.isFinite(rawLimit) ? rawLimit : 20));
+  const offset = (page - 1) * limit;
+  const { role, profile, search } = req.query;
+
+  try {
+    const conditions = [];
+    const params = [];
+    let idx = 1;
+
+    if (typeof role === 'string' && ['customer', 'affiliate'].includes(role.trim().toLowerCase())) {
+      conditions.push(`UPPER(COALESCE(u.role, 'CUSTOMER')) = $${idx++}`);
+      params.push(role.trim().toUpperCase());
+    }
+    if (profile === 'completed') {
+      conditions.push('COALESCE(u.profile_completed, FALSE) = TRUE');
+    } else if (profile === 'incomplete') {
+      conditions.push('COALESCE(u.profile_completed, FALSE) = FALSE');
+    }
+    if (typeof search === 'string' && search.trim()) {
+      const term = search.trim();
+      const numericTerm = term.replace(/^#/, '');
+      const escaped = term.replace(/[%_\\]/g, '\\$&');
+      conditions.push(
+        `(u.name ILIKE $${idx} OR u.email ILIKE $${idx} OR u.phone ILIKE $${idx} OR u.city ILIKE $${idx} OR u.id::text = $${idx + 1})`
+      );
+      params.push(`%${escaped}%`, numericTerm);
+      idx += 2;
+    }
+
+    const whereClause = conditions.length ? 'WHERE ' + conditions.join(' AND ') : '';
+
+    const [countRes, usersRes] = await Promise.all([
+      pool.query(`SELECT COUNT(*) FROM users u ${whereClause}`, params),
+      pool.query(
+        `SELECT u.id, u.name, u.email, u.phone, u.gender,
+                u.city, u.state, u.pincode, u.country,
+                COALESCE(u.profile_completed, FALSE) AS profile_completed,
+                COALESCE(u.role, 'CUSTOMER') AS role,
+                u.created_at, u.updated_at,
+                COALESCE((
+                  SELECT SUM(CASE WHEN (item->>'quantity') ~ '^\\d+$' THEN (item->>'quantity')::int ELSE 1 END)
+                  FROM jsonb_array_elements(COALESCE(u.cart, '[]'::jsonb)) AS item
+                ), 0)::int AS cart_count,
+                COALESCE(ord.order_count, 0)::int AS order_count,
+                COALESCE(ord.total_spent, 0)::int AS total_spent,
+                ord.last_order_at
+         FROM users u
+         LEFT JOIN LATERAL (
+           SELECT COUNT(*) AS order_count,
+                  COALESCE(SUM(o.total) FILTER (WHERE LOWER(o.status) NOT IN ('cancelled', 'payment pending')), 0) AS total_spent,
+                  MAX(o.created_at) AS last_order_at
+           FROM orders o
+           WHERE o.user_id = u.id
+         ) ord ON TRUE
+         ${whereClause}
+         ORDER BY u.created_at DESC, u.id DESC
+         LIMIT $${idx} OFFSET $${idx + 1}`,
+        [...params, limit, offset]
+      ),
+    ]);
+
+    res.json({ users: usersRes.rows || [], total: parseInt(countRes.rows[0]?.count || 0, 10) || 0 });
+  } catch (err) {
+    console.error('Admin users list error:', err);
+    res.status(500).json({ error: 'Failed to fetch users' });
+  }
+});
+
+// ── GET /api/admin/users/:id ──────────────────────────────────────────────────
+router.get('/api/admin/users/:id', authenticateAdmin, async (req, res) => {
+  try {
+    const id = positiveId(req.params.id);
+    const [userRes, addressesRes, ordersRes, statsRes, affiliateRes] = await Promise.all([
+      pool.query(
+        `SELECT id, name, email, phone, gender, address, city, state, pincode, country,
+                COALESCE(profile_completed, FALSE) AS profile_completed,
+                COALESCE(role, 'CUSTOMER') AS role,
+                COALESCE(cart, '[]'::jsonb) AS cart,
+                created_at, updated_at
+         FROM users WHERE id = $1`,
+        [id]
+      ),
+      pool.query(
+        `SELECT id, full_name, phone, line1, line2, city, state, pincode, is_default, created_at
+         FROM addresses WHERE user_id = $1 ORDER BY is_default DESC, created_at DESC`,
+        [id]
+      ),
+      pool.query(
+        `SELECT id, total, subtotal, shipping, discount, payment_method, status, awb_number, created_at
+         FROM orders WHERE user_id = $1 ORDER BY created_at DESC LIMIT 20`,
+        [id]
+      ),
+      pool.query(
+        `SELECT COUNT(*)::int AS order_count,
+                COALESCE(SUM(total) FILTER (WHERE LOWER(status) NOT IN ('cancelled', 'payment pending')), 0)::int AS total_spent
+         FROM orders WHERE user_id = $1`,
+        [id]
+      ),
+      pool.query(
+        `SELECT id, affiliate_code, commission_pct, status, created_at
+         FROM affiliates WHERE user_id = $1 LIMIT 1`,
+        [id]
+      ),
+    ]);
+
+    if (!userRes.rows[0]) return res.status(404).json({ error: 'User not found' });
+
+    res.json({
+      user: userRes.rows[0],
+      addresses: addressesRes.rows || [],
+      orders: ordersRes.rows || [],
+      stats: statsRes.rows[0] || { order_count: 0, total_spent: 0 },
+      affiliate: affiliateRes.rows[0] || null,
+    });
+  } catch (err) {
+    if (err instanceof CheckoutError) return res.status(err.status).json({ error: err.message });
+    console.error('Admin user detail error:', err);
+    res.status(500).json({ error: 'Failed to fetch user details' });
+  }
+});
+
 // ── GET /api/admin/orders ─────────────────────────────────────────────────────
 router.get('/api/admin/orders', authenticateAdmin, async (req, res) => {
   const page  = Math.max(1, parseInt(req.query.page, 10) || 1);

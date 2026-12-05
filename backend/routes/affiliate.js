@@ -45,27 +45,45 @@ function authenticateAdmin(req, res, next) {
 }
 
 // ── Helper: Calculate next payout date & remaining days ─────────────────────
+function positiveIntId(raw) {
+  const s = String(raw ?? '').trim();
+  if (!/^[1-9]\d*$/.test(s)) return null;
+  const n = Number(s);
+  return Number.isSafeInteger(n) ? n : null;
+}
+
+function configuredStoreUrl(env = process.env) {
+  try {
+    const raw = String(env.FRONTEND_URL || '').trim();
+    if (!raw) return null;
+    const url = new URL(raw);
+    return ['http:', 'https:'].includes(url.protocol) ? url.origin : null;
+  } catch {
+    return null;
+  }
+}
+
 async function getPayoutConfig() {
   try {
     const res = await pool.query('SELECT payout_day FROM affiliate_settings WHERE id=1');
     const payoutDay = res.rows[0]?.payout_day || 1;
 
     const now = new Date();
-    let day = parseInt(payoutDay) || 1;
+    let day = parseInt(payoutDay, 10) || 1;
     if (day < 1) day = 1;
     if (day > 28) day = 28;
 
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     let nextPayout = new Date(now.getFullYear(), now.getMonth(), day);
-    if (nextPayout <= now) {
+    if (nextPayout < todayStart) {
       nextPayout = new Date(now.getFullYear(), now.getMonth() + 1, day);
     }
-    const diffMs = nextPayout.getTime() - now.getTime();
-    const daysRemaining = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+    const daysRemaining = Math.max(0, Math.round((nextPayout.getTime() - todayStart.getTime()) / (1000 * 60 * 60 * 24)));
 
     return {
       payoutDay: day,
       nextPayoutDate: nextPayout.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }),
-      nextPayoutIso: nextPayout.toISOString().split('T')[0],
+      nextPayoutIso: `${nextPayout.getFullYear()}-${String(nextPayout.getMonth() + 1).padStart(2, '0')}-${String(nextPayout.getDate()).padStart(2, '0')}`,
       daysRemaining
     };
   } catch (err) {
@@ -80,11 +98,11 @@ async function getPayoutConfig() {
 // 1. Referral Track Endpoint (Public)
 //    Called from common.js when a visitor lands via ?ref=CODE
 router.get('/api/affiliate/track', async (req, res) => {
-  const { ref } = req.query;
-  if (!ref) return res.status(400).json({ error: 'Referral code is required' });
+  const ref = typeof req.query.ref === 'string' ? req.query.ref.trim() : '';
+  if (!ref || ref.length > 40) return res.status(400).json({ error: 'Referral code is required' });
 
   try {
-    const aff = await pool.query("SELECT id FROM affiliates WHERE affiliate_code=$1 AND status='ACTIVE'", [ref.trim()]);
+    const aff = await pool.query("SELECT id FROM affiliates WHERE UPPER(affiliate_code)=UPPER($1) AND status='ACTIVE'", [ref]);
     if (aff.rows.length === 0) {
       return res.status(404).json({ error: 'Invalid or inactive affiliate code' });
     }
@@ -201,8 +219,10 @@ router.get('/api/affiliate/stats', authenticateAffiliate, async (req, res) => {
         totalSalesValue: parseInt(salesRes.rows[0].total_sales_val || 0),
         totalEarned: parseInt(wlt.total_earned || 0),
         currentWalletBalance: parseInt(wlt.current_balance || 0),
+        payoutDay: payoutConfig.payoutDay,
         nextPayoutDate: payoutConfig.nextPayoutDate,
-        daysRemaining: payoutConfig.daysRemaining
+        daysRemaining: payoutConfig.daysRemaining,
+        storeUrl: configuredStoreUrl(process.env)
       }
     });
   } catch (err) {
@@ -257,19 +277,27 @@ router.get('/api/affiliate/payout-config', async (req, res) => {
 
 // A10. Create Affiliate Account (Admin)
 router.post('/api/admin/affiliates', authenticateAdmin, async (req, res) => {
-  const { name, email, password, phone, commission_pct = 20 } = req.body;
+  const { name, email, password, phone, commission_pct } = req.body || {};
 
-  if (!name || !email || !password) {
+  const cleanName = typeof name === 'string' ? name.trim() : '';
+  const lowerEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+  if (!cleanName || !lowerEmail || typeof password !== 'string' || !password.trim()) {
     return res.status(400).json({ error: 'Name, email, and password are required' });
   }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(lowerEmail) || lowerEmail.length > 150) {
+    return res.status(400).json({ error: 'A valid email address is required' });
+  }
+  const commPct = commission_pct === undefined || commission_pct === '' ? 20 : Number(commission_pct);
+  if (!Number.isFinite(commPct) || commPct < 0 || commPct > 100) {
+    return res.status(400).json({ error: 'Commission percentage must be between 0 and 100' });
+  }
+  const cleanPhone = typeof phone === 'string' && phone.trim() ? phone.trim() : null;
 
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
 
-    const commPct = parseFloat(commission_pct) || 20;
     const hash = await bcrypt.hash(password, 10);
-    const lowerEmail = email.trim().toLowerCase();
 
     let userId;
     const existingUser = await client.query('SELECT id, role FROM users WHERE email=$1', [lowerEmail]);
@@ -278,22 +306,24 @@ router.post('/api/admin/affiliates', authenticateAdmin, async (req, res) => {
       const existing = existingUser.rows[0];
       const existingAff = await client.query('SELECT id FROM affiliates WHERE user_id=$1', [existing.id]);
       if (existingAff.rows.length > 0) {
+        await client.query('ROLLBACK');
         return res.status(400).json({ error: 'An affiliate account with this email already exists' });
       }
       await client.query(
         'UPDATE users SET name=$1, phone=COALESCE($2, phone), password_hash=$3, role=$4, updated_at=NOW() WHERE id=$5',
-        [name, phone || null, hash, 'AFFILIATE', existing.id]
+        [cleanName, cleanPhone, hash, 'AFFILIATE', existing.id]
       );
       userId = existing.id;
     } else {
       const newUser = await client.query(
         'INSERT INTO users (name, email, phone, password_hash, role) VALUES ($1, $2, $3, $4, $5) RETURNING id',
-        [name, lowerEmail, phone || null, hash, 'AFFILIATE']
+        [cleanName, lowerEmail, cleanPhone, hash, 'AFFILIATE']
       );
       userId = newUser.rows[0].id;
     }
 
-    const affCodeRaw = name.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6) + String(userId).padStart(3, '0');
+    const prefix = cleanName.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6) || 'AFF';
+    const affCodeRaw = prefix + String(userId).padStart(3, '0');
     const affResult = await client.query(
       'INSERT INTO affiliates (user_id, affiliate_code, commission_pct, status) VALUES ($1, $2, $3, $4) RETURNING id',
       [userId, affCodeRaw, commPct, 'ACTIVE']
@@ -313,12 +343,15 @@ router.post('/api/admin/affiliates', authenticateAdmin, async (req, res) => {
     res.status(201).json({
       success: true,
       message: 'Affiliate created successfully',
-      affiliate: { id: affId, user_id: userId, name, email: lowerEmail, affiliate_code: affCode, commission_pct: commPct }
+      affiliate: { id: affId, user_id: userId, name: cleanName, email: lowerEmail, affiliate_code: affCode, commission_pct: commPct }
     });
   } catch (err) {
-    await client.query('ROLLBACK');
+    await client.query('ROLLBACK').catch(() => {});
     console.error('Admin create affiliate error:', err);
     if (err.code === '23505') {
+      if (err.detail?.includes('phone')) {
+        return res.status(400).json({ error: 'This phone number is already registered to another account' });
+      }
       if (err.detail?.includes('email')) {
         return res.status(400).json({ error: 'This email address is already registered to another account' });
       }
@@ -354,36 +387,72 @@ router.get('/api/admin/affiliates', authenticateAdmin, async (req, res) => {
 
 // A12. Update Affiliate (Admin)
 router.put('/api/admin/affiliates/:id', authenticateAdmin, async (req, res) => {
-  const affId = parseInt(req.params.id);
-  const { name, phone, commission_pct, status } = req.body;
+  const affId = positiveIntId(req.params.id);
+  if (!affId) return res.status(400).json({ error: 'Invalid affiliate ID' });
 
+  const { name, phone, commission_pct, status } = req.body || {};
+  const cleanName = typeof name === 'string' && name.trim() ? name.trim() : null;
+  if (name !== undefined && !cleanName) {
+    return res.status(400).json({ error: 'Name cannot be empty' });
+  }
+  let parsedPct = null;
+  if (commission_pct !== undefined && commission_pct !== '') {
+    parsedPct = Number(commission_pct);
+    if (!Number.isFinite(parsedPct) || parsedPct < 0 || parsedPct > 100) {
+      return res.status(400).json({ error: 'Commission percentage must be between 0 and 100' });
+    }
+  }
+  const cleanStatus = status !== undefined && status !== '' ? String(status).trim().toUpperCase() : null;
+  if (cleanStatus && !['ACTIVE', 'INACTIVE'].includes(cleanStatus)) {
+    return res.status(400).json({ error: 'Status must be ACTIVE or INACTIVE' });
+  }
+  const hasPhoneUpdate = phone !== undefined;
+  const cleanPhone = typeof phone === 'string' && phone.trim() ? phone.trim() : null;
+
+  const client = await pool.connect();
   try {
-    const affRes = await pool.query('SELECT user_id FROM affiliates WHERE id=$1', [affId]);
-    if (affRes.rows.length === 0) return res.status(404).json({ error: 'Affiliate not found' });
+    await client.query('BEGIN');
+    const affRes = await client.query('SELECT user_id FROM affiliates WHERE id=$1 FOR UPDATE', [affId]);
+    if (affRes.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Affiliate not found' });
+    }
 
     const userId = affRes.rows[0].user_id;
 
-    if (name || phone !== undefined) {
-      await pool.query('UPDATE users SET name=COALESCE($1, name), phone=COALESCE($2, phone) WHERE id=$3', [name, phone, userId]);
+    if (cleanName !== null || hasPhoneUpdate) {
+      await client.query(
+        hasPhoneUpdate
+          ? 'UPDATE users SET name=COALESCE($1, name), phone=$2, updated_at=NOW() WHERE id=$3'
+          : 'UPDATE users SET name=COALESCE($1, name), updated_at=NOW() WHERE id=$2',
+        hasPhoneUpdate ? [cleanName, cleanPhone, userId] : [cleanName, userId]
+      );
     }
 
-    if (commission_pct !== undefined || status !== undefined) {
-      await pool.query(`
+    if (parsedPct !== null || cleanStatus !== null) {
+      await client.query(`
         UPDATE affiliates
         SET commission_pct = COALESCE($1, commission_pct),
             status         = COALESCE($2, status),
             updated_at     = NOW()
         WHERE id = $3
-      `, [commission_pct !== undefined ? parseFloat(commission_pct) : null, status || null, affId]);
+      `, [parsedPct, cleanStatus, affId]);
     }
 
-    if (status !== undefined && status !== 'ACTIVE') {
-      await pool.query("DELETE FROM auth_sessions WHERE user_id=$1 AND role='affiliate'", [userId]);
+    if (cleanStatus && cleanStatus !== 'ACTIVE') {
+      await client.query("DELETE FROM auth_sessions WHERE user_id=$1 AND role='affiliate'", [userId]);
     }
+    await client.query('COMMIT');
     res.json({ success: true, message: 'Affiliate updated successfully' });
   } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
     console.error('Admin update affiliate error:', err);
+    if (err.code === '23505' && err.detail?.includes('phone')) {
+      return res.status(400).json({ error: 'This phone number is already registered to another account' });
+    }
     res.status(500).json({ error: 'Failed to update affiliate' });
+  } finally {
+    client.release();
   }
 });
 
@@ -415,8 +484,9 @@ router.get('/api/admin/affiliate-wallets', authenticateAdmin, async (req, res) =
 
 // A14. Mark Affiliate As Paid (Admin Manual Payout)
 router.post('/api/admin/affiliate-payouts/:affiliateId', authenticateAdmin, async (req, res) => {
-  const affId = parseInt(req.params.affiliateId);
-  const { payment_reference, admin_note } = req.body;
+  const affId = positiveIntId(req.params.affiliateId);
+  if (!affId) return res.status(400).json({ error: 'Invalid affiliate ID' });
+  const { payment_reference, admin_note } = req.body || {};
 
   const client = await pool.connect();
   try {

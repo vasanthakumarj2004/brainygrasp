@@ -2,7 +2,7 @@
 // API_BASE is declared in auth.js which loads before this script
 
 document.addEventListener('DOMContentLoaded', async () => {
-  checkAuth(true);
+  if (!checkAuth(true)) return;
 
   // Show cached user info immediately from localStorage while API loads
   const cachedUser = getAffUser();
@@ -11,11 +11,20 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   // Load fresh data from API
-  await loadDashboardData();
+  const statsOk = await loadDashboardData();
+  if (!statsOk) return;
   await loadCommissions();
   document.addEventListener('click', event => {
     if (event.target.closest('[data-retry-commissions]')) loadCommissions();
   });
+
+  // Guard WhatsApp anchor before stats arrive
+  const waBtn = document.getElementById('btnShareWhatsApp');
+  if (waBtn) {
+    waBtn.addEventListener('click', event => {
+      if (waBtn.getAttribute('href') === '#') event.preventDefault();
+    });
+  }
 
   // Copy referral link handler
   const copyBtn = document.getElementById('btnCopyLink');
@@ -42,8 +51,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       const url = linkInput && linkInput.value;
       if (!url || url.includes('Loading') || url.includes('Failed')) return;
       if (navigator.share) {
-        navigator.share({ title: 'BrainyGrasp — Shop Smart!', text: 'Use my referral link to shop at BrainyGrasp:', url });
-      } else {
+        Promise.resolve(navigator.share({ title: 'BrainyGrasp — Shop Smart!', text: 'Use my referral link to shop at BrainyGrasp:', url })).catch(() => {});
+      } else if (navigator.clipboard?.writeText) {
         navigator.clipboard.writeText(url).then(() => {
           showCopyFeedback(shareBtn, '<i class="fas fa-check"></i> Copied!', '#10B981');
         }).catch(() => {});
@@ -53,7 +62,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // Logout button handler
   const logoutBtn = document.getElementById('btnLogout');
-  if (logoutBtn) logoutBtn.addEventListener('click', logoutAffiliate);
+  if (logoutBtn) logoutBtn.addEventListener('click', () => logoutAffiliate(false));
 
   // Mobile sidebar toggle
   const toggleBtn = document.getElementById('mobileToggle');
@@ -62,6 +71,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     toggleBtn.addEventListener('click', () => sidebar.classList.toggle('open'));
   }
 });
+
+function escapeHTML(value) {
+  if (typeof window.escapeAffHTML === 'function') return window.escapeAffHTML(value);
+  return String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+}
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -114,7 +128,7 @@ async function loadDashboardData() {
     clearTimeout(timeoutId);
 
     if (!res.ok) {
-      if (res.status === 401 || res.status === 403) { logoutAffiliate(); return; }
+      if (res.status === 401 || res.status === 403) { logoutAffiliate(true); return false; }
       throw new Error(`Server error (${res.status})`);
     }
 
@@ -141,11 +155,14 @@ async function loadDashboardData() {
       }));
     }
 
-    // Build referral link
-    const origin = window.location.origin;
-    // Use store root — strip /affiliate/ path segment
-    const storeOrigin = origin.replace(/\/affiliate\/?$/, '');
-    const refLink = `${storeOrigin}/?ref=${affiliate.code}`;
+    // Build referral link using explicit override, active HTTP(S) origin, or server FRONTEND_URL fallback
+    const currentOrigin = /^https?:\/\//i.test(window.location.origin || '') ? window.location.origin : '';
+    const explicitOrigin = typeof window.BG_STORE_URL === 'string' && /^https?:\/\//i.test(window.BG_STORE_URL.trim())
+      ? window.BG_STORE_URL.trim().replace(/\/+$/, '') : '';
+    const serverOrigin = typeof stats?.storeUrl === 'string' && /^https?:\/\//i.test(stats.storeUrl.trim())
+      ? stats.storeUrl.trim().replace(/\/+$/, '') : '';
+    const storeOrigin = explicitOrigin || currentOrigin || serverOrigin;
+    const refLink = `${storeOrigin}/?ref=${encodeURIComponent(affiliate.code || '')}`;
     if (linkInput) linkInput.value = refLink;
 
     // Wire up WhatsApp share button
@@ -153,12 +170,13 @@ async function loadDashboardData() {
     if (waBtn) {
       const waText = encodeURIComponent(`Shop BrainyGrasp educational toys with my referral! Get great deals here: ${refLink}`);
       waBtn.href = `https://wa.me/?text=${waText}`;
+      waBtn.removeAttribute('aria-disabled');
     }
 
     // Update affiliate code badge and commission %
     const affCodeBadge = document.getElementById('affCodeDisplay');
     if (affCodeBadge) affCodeBadge.textContent = `Code: ${affiliate.code}`;
-    setElText('valCommissionPct', `${affiliate.commission_pct || 20}%`);
+    setElText('valCommissionPct', `${affiliate.commission_pct ?? 20}%`);
 
     // Update Stats Cards
     setElText('valTotalClicks',    (stats.totalClicks       || 0).toLocaleString());
@@ -166,8 +184,9 @@ async function loadDashboardData() {
     setElText('valTotalEarned',    `₹${(stats.totalEarned         || 0).toLocaleString()}`);
     setElText('valWalletBalance',  `₹${(stats.currentWalletBalance || 0).toLocaleString()}`);
     setElText('valNextPayoutDate', stats.nextPayoutDate || '1st of next month');
-    setElText('valDaysRemaining',  `${stats.daysRemaining || 0} Days`);
-
+    const days = Number(stats.daysRemaining || 0);
+    setElText('valDaysRemaining',  days === 0 ? 'Today' : `${days} Day${days === 1 ? '' : 's'}`);
+    return true;
   } catch (err) {
     console.error('Failed to load affiliate stats:', err);
     statVals.forEach(id => {
@@ -178,10 +197,7 @@ async function loadDashboardData() {
       linkInput.value = '';
       linkInput.placeholder = '⚠️ Failed to load. Reload the page to retry.';
     }
-    // If it's a network/auth failure on first load, clear and redirect
-    if (err && (err.message || '').includes('401') || (err && (err.message || '').includes('403'))) {
-      logoutAffiliate();
-    }
+    return false;
   }
 }
 
@@ -200,7 +216,10 @@ async function loadCommissions() {
     });
     clearTimeout(timeoutId);
 
-    if (!res.ok) throw new Error(`Server error (${res.status})`);
+    if (!res.ok) {
+      if (res.status === 401 || res.status === 403) { logoutAffiliate(true); return; }
+      throw new Error(`Server error (${res.status})`);
+    }
 
     const commissions = await res.json();
     if (!commissions || !commissions.length) {
@@ -212,15 +231,19 @@ async function loadCommissions() {
       return;
     }
 
-    tableBody.innerHTML = commissions.map(c => `
+    tableBody.innerHTML = commissions.map(c => {
+      const statusText = String(c.status || 'PENDING');
+      const statusClass = statusText.toLowerCase().replace(/[^a-z0-9_-]/g, '') || 'pending';
+      return `
       <tr>
-        <td><span style="font-family:monospace; font-weight:600;">#${c.order_id || 'N/A'}</span></td>
+        <td><span style="font-family:monospace; font-weight:600;">#${escapeHTML(c.order_id || 'N/A')}</span></td>
         <td>₹${Number(c.order_amount || 0).toLocaleString()}</td>
-        <td><span style="background:rgba(255,107,53,0.1);color:var(--primary);padding:2px 8px;border-radius:6px;font-weight:700;">${c.commission_pct}%</span></td>
+        <td><span style="background:rgba(255,107,53,0.1);color:var(--primary);padding:2px 8px;border-radius:6px;font-weight:700;">${escapeHTML(c.commission_pct ?? 0)}%</span></td>
         <td><strong style="color:var(--primary)">₹${Number(c.commission_amount || 0).toLocaleString()}</strong></td>
-        <td><span class="badge ${String(c.status || 'pending').toLowerCase()}">${c.status || 'PENDING'}</span></td>
+        <td><span class="badge ${statusClass}">${escapeHTML(statusText)}</span></td>
       </tr>
-    `).join('');
+    `;
+    }).join('');
   } catch (err) {
     console.error('Failed to load commissions:', err);
     tableBody.innerHTML = `

@@ -89,7 +89,7 @@ test('CORS permits domain, www and same-origin POST/preflight without enabling u
       assert.match(response.headers.get('access-control-allow-headers'), /Authorization/);
     }
   }
-  for (const origin of ['https://unrelated.example', 'null', 'http://localhost:5500']) {
+  for (const origin of ['https://unrelated.example', 'null', 'http://localhost:5500', 'http://localhost:3000']) {
     const response = await fetch(base + '/api/probe', { method: 'OPTIONS', headers: { Origin: origin } });
     assert.equal(response.status, 403); assert.equal(response.headers.get('access-control-allow-origin'), null);
   }
@@ -98,9 +98,12 @@ test('CORS permits domain, www and same-origin POST/preflight without enabling u
 
 test('local split-port development remains usable with a production domain in the allowlist', async t => {
   const base = await site(t, { NODE_ENV: 'development', ALLOWED_ORIGINS: 'https://brainygrasp.com' });
-  const response = await fetch(base + '/api/probe', { headers: { Origin: 'http://localhost:5501' } });
-  assert.equal(response.status, 200);
-  assert.equal(response.headers.get('access-control-allow-origin'), 'http://localhost:5501');
+  for (const origin of ['http://localhost:5501', 'http://localhost:3000', 'http://127.0.0.1:3000']) {
+    const response = await fetch(base + '/api/probe', { headers: { Origin: origin } });
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('access-control-allow-origin'), origin);
+    assert.equal(response.headers.get('access-control-allow-credentials'), 'true');
+  }
 });
 
 test('HTTPS proxy same-origin works without trusting X-Forwarded-Host as an allowed origin', async t => {

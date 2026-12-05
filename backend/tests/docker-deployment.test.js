@@ -50,6 +50,34 @@ for (const file of ['docker-compose.yml', 'docker-compose.prod.yml']) {
   });
 }
 
+test('docker-compose.dev.yml switches runtime to local development while leaving prod files unchanged', { skip: !dockerAvailable }, t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'brainygrasp-compose-dev-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const fixture = path.join(dir, 'fixture.env');
+  const values = { APP_ENV_FILE: fixture.replace(/\\/g, '/'), DB_PASSWORD: 'fixture-database', REDIS_PASSWORD: 'fixture-cache',
+    JWT_SECRET: 'fixture-jwt', ADMIN_USERNAME: 'fixture-admin', ADMIN_PASSWORD: 'fixture-admin-password',
+    DB_USER: 'fixture', DB_NAME: 'fixture', FRONTEND_URL: 'https://brainygrasp.com', ALLOWED_ORIGINS: 'https://brainygrasp.com',
+    SHIPROCKET_ENABLED: 'true', SHIPROCKET_PACKAGES: '[]', SHIPROCKET_WEBHOOK_SECRET: 'fixture-shipping',
+    RAZORPAY_WEBHOOK_SECRET: 'fixture-payment', EMAIL_USER: 'fixture@example.invalid', EMAIL_PASS: 'fixture-mail' };
+  fs.writeFileSync(fixture, Object.entries(values).map(([k, v]) => `${k}=${v}`).join('\n'));
+  const result = spawnSync('docker', ['compose', '--env-file', fixture, '-f', 'docker-compose.yml', '-f', 'docker-compose.dev.yml', 'config', '--format', 'json'], {
+    cwd: root, encoding: 'utf8', env: { ...process.env, ...values }, timeout: 30000
+  });
+  assert.equal(result.status, 0, result.stderr);
+  const { services } = JSON.parse(result.stdout);
+  assert.equal(services.backend.environment.NODE_ENV, 'development');
+  assert.equal(services.backend.environment.PORT, '5000');
+  assert.equal(services.backend.environment.SERVE_FRONTEND, 'false');
+  assert.equal(services.backend.environment.SHIPROCKET_ENABLED, 'false');
+  assert.equal(services.backend.environment.FRONTEND_URL, 'http://localhost:3000');
+  assert.ok(services.backend.environment.ALLOWED_ORIGINS.split(',').includes('http://localhost:3000'));
+  assert.ok(services.backend.environment.ALLOWED_ORIGINS.split(',').includes('http://localhost:5500'));
+  assert.equal(services.db.ports[0].host_ip, '127.0.0.1');
+  assert.equal(String(services.db.ports[0].published), '5432');
+  assert.equal(services.redis.ports[0].host_ip, '127.0.0.1');
+  assert.equal(String(services.redis.ports[0].published), '6379');
+});
+
 // Optional integration checks against a disposable stack and reverse proxy.
 // DOCKER_SMOKE_URL=http://127.0.0.1:18080 DOCKER_API_URL=http://127.0.0.1:15000
 // Never point these tests at a live store. They make read-only/unauthenticated requests.

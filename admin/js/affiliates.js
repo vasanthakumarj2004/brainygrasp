@@ -104,15 +104,15 @@
 
     tbody.innerHTML = affiliates.map(a => `
       <tr>
-        <td><strong>#${a.id}</strong></td>
+        <td><strong>#${Number(a.id)}</strong></td>
         <td><strong>${escapeHTML(a.name)}</strong></td>
         <td>${escapeHTML(a.email)}</td>
-        <td><code style="background:rgba(79,126,247,.15); color:#4f7ef7; padding:2px 8px; border-radius:4px; font-weight:700;">${a.affiliate_code}</code></td>
-        <td>${a.commission_pct}%</td>
-        <td>${a.total_clicks}</td>
-        <td>${a.total_sales}</td>
-        <td><strong style="color:#22c55e">₹${Number(a.current_balance).toLocaleString()}</strong></td>
-        <td><span class="${a.status === 'ACTIVE' ? 'badge-active' : 'badge-inactive'}">${a.status}</span></td>
+        <td><code style="background:rgba(79,126,247,.15); color:#4f7ef7; padding:2px 8px; border-radius:4px; font-weight:700;">${escapeHTML(a.affiliate_code)}</code></td>
+        <td>${escapeHTML(a.commission_pct)}%</td>
+        <td>${Number(a.total_clicks || 0)}</td>
+        <td>${Number(a.total_sales || 0)}</td>
+        <td><strong style="color:#22c55e">₹${Number(a.current_balance || 0).toLocaleString()}</strong></td>
+        <td><span class="${a.status === 'ACTIVE' ? 'badge-active' : 'badge-inactive'}">${escapeHTML(a.status)}</span></td>
         <td>
           <button class="btn-secondary" style="padding:4px 10px; font-size:12px;" data-edit-affiliate="${Number(a.id)}">
             <i class="fas fa-edit"></i> Edit
@@ -178,7 +178,7 @@
       await loadAffiliates();
 
     } catch (err) {
-      showToast('❌ ' + err.message, 'err');
+      if (err.message !== 'Session expired') showToast('❌ ' + err.message, 'err');
     } finally {
       btn.disabled = false;
     }

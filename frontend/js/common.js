@@ -1295,8 +1295,9 @@ function initAffiliateTracking() {
     const ref = urlParams.get('ref');
     if (ref && ref.trim()) {
       const cleanRef = ref.trim().toUpperCase();
-      localStorage.setItem('bg_ref', cleanRef);
-      document.cookie = `bg_ref=${cleanRef}; path=/; max-age=2592000`; // 30 days
+      try { localStorage.setItem('bg_ref', cleanRef); } catch {}
+      try { if (typeof sessionStorage !== 'undefined') sessionStorage.setItem('bg_ref', cleanRef); } catch {}
+      try { document.cookie = `bg_ref=${encodeURIComponent(cleanRef)}; path=/; SameSite=Lax`; } catch {}
       const apiBase = (window.BG_CONFIG && window.BG_CONFIG.API_BASE) || '';
       fetch(`${apiBase}/api/affiliate/track?ref=${encodeURIComponent(cleanRef)}`).catch(() => {});
     }

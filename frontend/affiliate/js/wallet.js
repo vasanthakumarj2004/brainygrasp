@@ -5,17 +5,36 @@ function escapePayout(value) {
 /* Affiliate Wallet & Payouts UI Logic */
 // API_BASE is declared in auth.js which loads before this script
 
+let configuredPayoutDay = 1;
+
+function ordinalDay(day) {
+  if (typeof formatOrdinalDay === 'function') return formatOrdinalDay(day);
+  const n = parseInt(day, 10) || 1;
+  const mod100 = n % 100;
+  if (mod100 >= 11 && mod100 <= 13) return `${n}th`;
+  return `${n}${['th', 'st', 'nd', 'rd'][n % 10] || 'th'}`;
+}
+
+function formatPaidDate(raw) {
+  if (!raw) return '—';
+  const d = new Date(raw);
+  return Number.isFinite(d.getTime())
+    ? d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+    : '—';
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
-  checkAuth(true);
+  if (typeof checkAuth === 'function' && !checkAuth(true)) return;
 
   // Show cached user info immediately from localStorage while API loads
-  const cachedUser = getAffUser();
+  const cachedUser = typeof getAffUser === 'function' ? getAffUser() : null;
   if (cachedUser) {
     updateSidebarUser(cachedUser.name, cachedUser.email);
   }
 
   // Load fresh wallet data and payout history
-  await loadWalletData();
+  const walletOk = await loadWalletData();
+  if (!walletOk) return;
   await loadPayouts();
   document.addEventListener('click', event => {
     if (event.target.closest('[data-retry-payouts]')) loadPayouts();
@@ -23,7 +42,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // Logout handler
   const logoutBtn = document.getElementById('btnLogout');
-  if (logoutBtn) logoutBtn.addEventListener('click', logoutAffiliate);
+  if (logoutBtn) logoutBtn.addEventListener('click', () => logoutAffiliate(false));
 
   // Mobile sidebar toggle
   const toggleBtn = document.getElementById('mobileToggle');
@@ -72,7 +91,10 @@ async function loadWalletData() {
     clearTimeout(timeoutId);
 
     if (!res.ok) {
-      if (res.status === 401 || res.status === 403) { logoutAffiliate(); return; }
+      if ((res.status === 401 || res.status === 403) && typeof logoutAffiliate === 'function') {
+        logoutAffiliate(true);
+        return false;
+      }
       throw new Error(`Server error (${res.status})`);
     }
 
@@ -88,14 +110,30 @@ async function loadWalletData() {
     // Sync sidebar user details from fresh API data
     if (affiliate) {
       updateSidebarUser(affiliate.name, affiliate.email);
+      if (typeof localStorage !== 'undefined') {
+        const cached = typeof getAffUser === 'function' ? (getAffUser() || {}) : {};
+        localStorage.setItem('bg_aff_user', JSON.stringify({
+          ...cached,
+          name: affiliate.name,
+          email: affiliate.email,
+          code: affiliate.code,
+          commission_pct: affiliate.commission_pct
+        }));
+      }
+    }
+
+    if (stats?.payoutDay) {
+      configuredPayoutDay = stats.payoutDay;
+      setElText('payoutDayPolicy', `${ordinalDay(configuredPayoutDay)} of every month`);
     }
 
     // Update Wallet Stats Cards
     setElText('valWalletBalance',  `₹${(stats.currentWalletBalance || 0).toLocaleString()}`);
     setElText('valTotalEarned',    `₹${(stats.totalEarned          || 0).toLocaleString()}`);
-    setElText('valNextPayoutDate', stats.nextPayoutDate || '1st of next month');
-    setElText('valDaysRemaining',  `${stats.daysRemaining || 0} Days`);
-
+    setElText('valNextPayoutDate', stats.nextPayoutDate || `${ordinalDay(configuredPayoutDay)} of next month`);
+    const days = Number(stats.daysRemaining || 0);
+    setElText('valDaysRemaining',  days === 0 ? 'Today' : `${days} Day${days === 1 ? '' : 's'}`);
+    return true;
   } catch (err) {
     console.error('Failed to load wallet stats:', err);
     statVals.forEach(id => {
@@ -107,6 +145,7 @@ async function loadWalletData() {
     setElText('valTotalEarned',   '⚠️ Error');
     setElText('valNextPayoutDate','—');
     setElText('valDaysRemaining', '—');
+    return false;
   }
 }
 
@@ -125,7 +164,13 @@ async function loadPayouts() {
     });
     clearTimeout(timeoutId);
 
-    if (!res.ok) throw new Error(`Server error (${res.status})`);
+    if (!res.ok) {
+      if ((res.status === 401 || res.status === 403) && typeof logoutAffiliate === 'function') {
+        logoutAffiliate(true);
+        return;
+      }
+      throw new Error(`Server error (${res.status})`);
+    }
 
     const payouts = await res.json();
     if (!payouts || !payouts.length) {
@@ -133,7 +178,7 @@ async function loadPayouts() {
         <tr><td colspan="5" style="text-align:center;color:#64748B;padding:28px;">
           <div style="font-size:2rem; margin-bottom:8px;">💰</div>
           No payout history yet.<br>
-          <span style="font-size:0.85rem;">Monthly payouts are processed by admin on the 1st of every month.</span>
+          <span style="font-size:0.85rem;">Monthly payouts are processed by admin on the ${escapePayout(ordinalDay(configuredPayoutDay))} of every month.</span>
         </td></tr>`;
       return;
     }
@@ -141,7 +186,7 @@ async function loadPayouts() {
     tableBody.innerHTML = payouts.map(p => `
       <tr>
         <td><strong style="color:var(--primary)">₹${Number(p.amount || 0).toLocaleString()}</strong></td>
-        <td>${new Date(p.paid_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</td>
+        <td>${formatPaidDate(p.paid_at)}</td>
         <td><span class="badge paid">${escapePayout(p.status || 'PAID')}</span></td>
         <td><span style="font-family:monospace; font-size:0.9rem;">${escapePayout(p.payment_reference || '—')}</span></td>
         <td>${escapePayout(p.admin_note || '—')}</td>

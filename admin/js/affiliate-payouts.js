@@ -85,6 +85,12 @@
     }
   }
 
+  function fmtPayoutDate(raw, opts) {
+    if (!raw) return null;
+    const d = new Date(raw);
+    return Number.isFinite(d.getTime()) ? d.toLocaleDateString('en-GB', opts) : null;
+  }
+
   function renderWalletsTable(affiliates) {
     const tbody = document.getElementById('walletsTableBody');
     if (!tbody) return;
@@ -107,12 +113,12 @@
 
       return `
         <tr>
-          <td><code style="background:rgba(79,126,247,.15); color:#4f7ef7; padding:2px 8px; border-radius:4px; font-weight:700;">${a.affiliate_code}</code></td>
+          <td><code style="background:rgba(79,126,247,.15); color:#4f7ef7; padding:2px 8px; border-radius:4px; font-weight:700;">${escapeHTML(a.affiliate_code)}</code></td>
           <td><strong>${escapeHTML(a.name)}</strong></td>
           <td>${escapeHTML(a.email)} ${a.phone ? '<br><small style="color:#64748b">' + escapeHTML(a.phone) + '</small>' : ''}</td>
           <td><strong style="font-size:1.1rem; color:${hasUnpaid ? '#22c55e' : '#64748b'}">₹${bal.toLocaleString()}</strong></td>
-          <td>₹${Number(a.total_earned).toLocaleString()}</td>
-          <td>${a.last_payout_date ? new Date(a.last_payout_date).toLocaleDateString('en-GB') : 'Never'}</td>
+          <td>₹${Number(a.total_earned || 0).toLocaleString()}</td>
+          <td>${fmtPayoutDate(a.last_payout_date) || 'Never'}</td>
           <td>
             ${hasUnpaid ? `
               <button class="btn-primary" style="background:#22c55e; padding:6px 14px; font-size:12px;" data-payout-id="${Number(a.affiliate_id)}" data-payout-name="${escapeHTML(a.name)}" data-payout-balance="${Number(bal)}">
@@ -181,10 +187,10 @@
 
       tbody.innerHTML = payouts.map(p => `
         <tr>
-          <td>${new Date(p.paid_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</td>
+          <td>${fmtPayoutDate(p.paid_at, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) || '—'}</td>
           <td><strong>${escapeHTML(p.affiliate_name)}</strong></td>
-          <td><code style="background:rgba(79,126,247,.15); color:#4f7ef7; padding:2px 8px; border-radius:4px; font-weight:700;">${p.affiliate_code}</code></td>
-          <td><strong style="color:#22c55e">₹${Number(p.amount).toLocaleString()}</strong></td>
+          <td><code style="background:rgba(79,126,247,.15); color:#4f7ef7; padding:2px 8px; border-radius:4px; font-weight:700;">${escapeHTML(p.affiliate_code)}</code></td>
+          <td><strong style="color:#22c55e">₹${Number(p.amount || 0).toLocaleString()}</strong></td>
           <td>${p.payment_reference ? escapeHTML(p.payment_reference) : '<span style="color:#64748b">Manual Transfer</span>'}</td>
           <td>${p.admin_note ? escapeHTML(p.admin_note) : '-'}</td>
         </tr>
