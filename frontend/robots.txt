@@ -1,0 +1,22 @@
+# BrainyGrasp - robots.txt
+User-agent: *
+Allow: /
+
+# Private, account, checkout, and portal routes
+Disallow: /api/
+Disallow: /admin/
+Disallow: /affiliate/
+Disallow: /cart
+Disallow: /cart.html
+Disallow: /checkout
+Disallow: /checkout.html
+Disallow: /dashboard
+Disallow: /dashboard.html
+Disallow: /login
+Disallow: /login.html
+Disallow: /profile-setup
+Disallow: /profile-setup.html
+Disallow: /search-results
+Disallow: /search-results.html
+
+Sitemap: https://brainygrasp.com/sitemap.xml
