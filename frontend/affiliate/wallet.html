@@ -11,9 +11,15 @@
 <body>
 
   <!-- Sidebar -->
-  <aside class="aff-sidebar">
+  <aside class="aff-sidebar" id="affSidebar" aria-label="Affiliate Navigation">
     <div class="aff-brand">
-      🧠 BrainyGrasp <span style="font-size:0.75rem; background:var(--primary); color:white; padding:2px 8px; border-radius:10px;">PARTNER</span>
+      <div class="aff-brand-title">
+        <span>🧠 BrainyGrasp</span>
+        <span class="aff-partner-badge">PARTNER</span>
+      </div>
+      <button type="button" class="aff-sidebar-close" id="affSidebarClose" aria-label="Close navigation menu">
+        <i class="fas fa-times" aria-hidden="true"></i>
+      </button>
     </div>
 
     <ul class="aff-nav">
@@ -24,26 +30,34 @@
     <div class="aff-user-bar">
       <div class="aff-user-info">
         <div class="aff-avatar" id="affUserAvatar">?</div>
-        <div>
+        <div class="aff-user-meta">
           <div style="font-weight:700; font-size:0.9rem;" id="affUserName">Loading...</div>
           <div style="font-size:0.75rem; color:#94A3B8;" id="affUserEmail">...</div>
         </div>
       </div>
-      <button class="aff-logout-btn" id="btnLogout">
+      <button type="button" class="aff-logout-btn" id="btnLogout">
         <i class="fas fa-sign-out-alt"></i> Logout
       </button>
     </div>
   </aside>
+  <div class="aff-sidebar-backdrop" id="affSidebarBackdrop" hidden></div>
 
   <!-- Main Content -->
   <main class="aff-main">
+    <div class="aff-mobile-topbar">
+      <div class="aff-mobile-brand">
+        <span>🧠 BrainyGrasp</span>
+        <span class="aff-partner-badge">PARTNER</span>
+      </div>
+      <button type="button" class="mobile-toggle" id="mobileToggle" aria-label="Open navigation menu" aria-expanded="false" aria-controls="affSidebar">
+        <i class="fas fa-bars" aria-hidden="true"></i>
+      </button>
+    </div>
+
     <div class="aff-header">
       <div class="aff-title">
         <h1>Wallet & Monthly Payouts</h1>
         <p>View your current balance and complete manual payout transaction history</p>
-      </div>
-      <div class="mobile-toggle" id="mobileToggle">
-        <i class="fas fa-bars"></i>
       </div>
     </div>
 
@@ -76,8 +90,8 @@
     </div>
 
     <!-- Payout Information Alert -->
-    <div style="background:rgba(59, 130, 246, 0.1); border:1px solid rgba(59, 130, 246, 0.2); border-radius:12px; padding:1.25rem; margin-bottom:2rem; color:#1E3A8A; font-size:0.92rem; display:flex; gap:12px; align-items:flex-start;">
-      <i class="fas fa-info-circle" style="font-size:1.4rem; color:#2563EB; margin-top:2px;"></i>
+    <div class="aff-policy-alert">
+      <i class="fas fa-info-circle" aria-hidden="true"></i>
       <div>
         <strong>Monthly Payout Policy:</strong> Your wallet balance is processed manually by the store administrator on the <strong id="payoutDayPolicy">1st of every month</strong> via bank transfer/UPI. Upon payout, your unpaid balance is reset to ₹0, and your total lifetime earnings will remain saved.
       </div>
@@ -86,20 +100,22 @@
     <!-- Payout History Table -->
     <div class="table-card">
       <h3><i class="fas fa-file-invoice-dollar" style="color:var(--primary)"></i> Monthly Payout History</h3>
-      <table class="custom-table">
-        <thead>
-          <tr>
-            <th>Payout Amount</th>
-            <th>Paid Date</th>
-            <th>Status</th>
-            <th>Payment Reference / UTR</th>
-            <th>Notes</th>
-          </tr>
-        </thead>
-        <tbody id="payoutsTableBody">
-          <tr><td colspan="5" style="text-align:center; padding:20px;">Loading payout history...</td></tr>
-        </tbody>
-      </table>
+      <div class="table-scroll">
+        <table class="custom-table">
+          <thead>
+            <tr>
+              <th>Payout Amount</th>
+              <th>Paid Date</th>
+              <th>Status</th>
+              <th>Payment Reference / UTR</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody id="payoutsTableBody">
+            <tr><td colspan="5" style="text-align:center; padding:20px;">Loading payout history...</td></tr>
+          </tbody>
+        </table>
+      </div>
     </div>
 
   </main>

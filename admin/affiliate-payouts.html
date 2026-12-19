@@ -13,10 +13,15 @@
   <div class="admin-layout">
 
     <!-- Sidebar -->
-    <aside class="sidebar">
+    <aside class="sidebar" id="adminSidebar" aria-label="Admin Navigation">
       <div class="logo">
-        <i class="fas fa-brain"></i>
-        <span>BrainGrasp</span>
+        <div class="logo-brand">
+          <i class="fas fa-brain" aria-hidden="true"></i>
+          <span>BrainGrasp</span>
+        </div>
+        <button type="button" class="admin-sidebar-close" id="adminSidebarClose" aria-label="Close navigation menu">
+          <i class="fas fa-times" aria-hidden="true"></i>
+        </button>
       </div>
       <nav>
         <a href="dashboard"><i class="fas fa-chart-pie"></i> Dashboard</a>
@@ -28,6 +33,15 @@
         <a href="#" id="logoutBtn" class="logout-link"><i class="fas fa-sign-out-alt"></i> Logout</a>
       </nav>
     </aside>
+    <div class="admin-sidebar-backdrop" id="adminSidebarBackdrop" hidden></div>
+
+    <header class="admin-mobile-bar">
+      <button type="button" class="admin-hamburger-btn" id="adminMenuToggle" aria-label="Open navigation menu" aria-expanded="false" aria-controls="adminSidebar">
+        <i class="fas fa-bars" aria-hidden="true"></i>
+      </button>
+      <div class="admin-mobile-brand"><i class="fas fa-brain" aria-hidden="true"></i><span>BrainGrasp Admin</span></div>
+      <div class="admin-mobile-avatar" aria-hidden="true">A</div>
+    </header>
 
     <!-- Main Content -->
     <main class="content">
@@ -40,15 +54,15 @@
 
       <!-- Payout Settings Card -->
       <section class="card" style="margin-bottom:24px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
+        <div class="payout-schedule-row">
           <div>
             <h3 style="font-size:1rem; font-weight:700; color:#e2e8f0;"><i class="fas fa-calendar-check" style="color:#4f7ef7"></i> Monthly Payout Schedule</h3>
             <p style="font-size:0.85rem; color:#64748b; margin-top:4px;" id="scheduleInfo">Loading schedule config...</p>
           </div>
-          <div style="display:flex; align-items:center; gap:10px;">
-            <label style="font-size:0.85rem; color:#94a3b8; font-weight:600;">Payout Day of Month:</label>
-            <input type="number" id="payoutDayInput" min="1" max="28" style="width:70px; padding:6px 10px; border-radius:8px; border:1px solid rgba(255,255,255,0.1); background:#161b27; color:white;" value="1">
-            <button id="btnSaveDay" class="btn-primary" style="padding:6px 14px; font-size:0.85rem;">Save</button>
+          <div class="payout-day-controls">
+            <label for="payoutDayInput" class="payout-day-label">Payout Day of Month:</label>
+            <input type="number" id="payoutDayInput" class="payout-day-input" min="1" max="28" value="1">
+            <button type="button" id="btnSaveDay" class="btn-primary payout-save-btn">Save</button>
           </div>
         </div>
       </section>
@@ -105,23 +119,23 @@
 
   <!-- Mark As Paid Modal -->
   <div id="payoutModal" class="payout-modal-overlay">
-    <div style="background:#1c2333; border:1px solid rgba(255,255,255,.08); border-radius:16px; padding:32px; width:90%; max-width:450px;">
+    <div class="admin-dialog-card">
       <h3 style="font-size:18px; font-weight:700; margin-bottom:8px; color:#e2e8f0" id="modalTitle">Confirm Manual Payout</h3>
       <p style="color:#64748b; font-size:14px; margin-bottom:20px" id="modalSub">Resetting balance to ₹0 and logging transaction.</p>
 
       <div class="input-group" style="margin-bottom:14px;">
-        <label style="color:#94a3b8; font-size:12px; font-weight:600; margin-bottom:4px; display:block;">Payment Reference / UTR Number (Optional)</label>
+        <label for="m_ref" style="color:#94a3b8; font-size:12px; font-weight:600; margin-bottom:4px; display:block;">Payment Reference / UTR Number (Optional)</label>
         <input type="text" id="m_ref" placeholder="e.g. UTR19283746501" style="width:100%; padding:10px; border-radius:8px; border:1px solid rgba(255,255,255,0.1); background:#161b27; color:white;">
       </div>
 
       <div class="input-group" style="margin-bottom:24px;">
-        <label style="color:#94a3b8; font-size:12px; font-weight:600; margin-bottom:4px; display:block;">Admin Note (Optional)</label>
+        <label for="m_note" style="color:#94a3b8; font-size:12px; font-weight:600; margin-bottom:4px; display:block;">Admin Note (Optional)</label>
         <input type="text" id="m_note" placeholder="e.g. Paid via GPay / HDFC Bank" style="width:100%; padding:10px; border-radius:8px; border:1px solid rgba(255,255,255,0.1); background:#161b27; color:white;">
       </div>
 
-      <div style="display:flex; gap:12px; justify-content:flex-end;">
-        <button id="modalCancelBtn" class="btn-secondary">Cancel</button>
-        <button id="modalConfirmBtn" class="btn-primary" style="background:#22c55e;">Confirm & Mark Paid</button>
+      <div class="admin-dialog-actions">
+        <button type="button" id="modalCancelBtn" class="btn-secondary">Cancel</button>
+        <button type="button" id="modalConfirmBtn" class="btn-primary" style="background:#22c55e;">Confirm & Mark Paid</button>
       </div>
     </div>
   </div>

@@ -114,7 +114,7 @@
         <td><strong style="color:#22c55e">₹${Number(a.current_balance || 0).toLocaleString()}</strong></td>
         <td><span class="${a.status === 'ACTIVE' ? 'badge-active' : 'badge-inactive'}">${escapeHTML(a.status)}</span></td>
         <td>
-          <button class="btn-secondary" style="padding:4px 10px; font-size:12px;" data-edit-affiliate="${Number(a.id)}">
+          <button type="button" class="btn-secondary btn-table-edit" data-edit-affiliate="${Number(a.id)}">
             <i class="fas fa-edit"></i> Edit
           </button>
         </td>

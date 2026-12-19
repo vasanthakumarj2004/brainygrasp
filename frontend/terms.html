@@ -6,6 +6,7 @@
   <title>Terms &amp; Conditions | BrainyGrasp</title>
   <meta name="description" content="Terms and Conditions for using BrainyGrasp � your educational toy store. Governs purchases, payments, shipping, and use of the platform.">
   <link rel="stylesheet" href="css/common.css">
+  <link rel="stylesheet" href="css/search.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@300;400;500;600;700&family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -21,7 +22,7 @@
     .policy-toc{background:#f9fafb;border:1px solid #e5e7eb;border-radius:14px;padding:24px 28px;margin-bottom:44px;}
     .policy-toc h3{font-family:'Fredoka',sans-serif;font-size:18px;color:#1e1e2e;margin:0 0 14px;}
     .policy-toc ol{margin:0;padding-left:20px;color:#374151;font-size:14px;line-height:2;}
-    .policy-toc a{color:#4280ca;text-decoration:none;font-weight:600;}
+    .policy-toc a{color:#1d4ed8;text-decoration:none;font-weight:600;}
     .policy-section{margin-bottom:44px;scroll-margin-top:80px;}
     .policy-section h2{font-family:'Fredoka',sans-serif;font-size:24px;color:#1e1e1e;margin:0 0 14px;display:flex;align-items:center;gap:10px;}
     .policy-section h2 .sec-icon{width:36px;height:36px;background:#f3f4f6;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#374151;font-size:15px;flex-shrink:0;}
@@ -70,7 +71,7 @@
     <div class="container">
       <div class="header-inner">
         <!-- Mobile Menu Toggle -->
-        <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Toggle mobile menu" aria-expanded="false" aria-controls="mobileNavSidebar">
+        <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Toggle mobile menu" aria-expanded="false" aria-controls="mainNav">
           <span></span><span></span><span></span>
         </button>
         <!-- Logo -->
@@ -100,6 +101,22 @@
       </div>
     </div>
   </header>
+
+  <!-- Modern Search Overlay -->
+  <div class="modern-search-overlay" id="modernSearchOverlay">
+    <div class="modern-search-container">
+      <div class="modern-search-box">
+        <i class="fas fa-search search-icon"></i>
+        <input type="text" id="modernSearchInput" placeholder="Search for toys, games, ages..." autocomplete="off">
+        <button class="modern-search-close" id="modernSearchClose" aria-label="Close search">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div class="modern-search-results-area">
+        <div id="modernSearchResults" class="modern-search-results"></div>
+      </div>
+    </div>
+  </div>
 
   <!-- Hero -->
   <div class="policy-hero">
@@ -212,7 +229,7 @@
         <li>Approved refunds are credited to the original payment source within <strong>5�7 business days</strong> from approval.</li>
         <li>COD order refunds are processed as direct bank transfers within 7 business days.</li>
       </ul>
-      <p>For full details, please read our <a href="refund-policy" style="color:#4280ca;font-weight:600;">Refund &amp; Replacement Policy</a>.</p>
+      <p>For full details, please read our <a href="refund-policy" style="color:#1d4ed8;font-weight:600;">Refund &amp; Replacement Policy</a>.</p>
     </div>
 
     <!-- 7 -->
@@ -270,8 +287,8 @@
       <p>For any queries, complaints, or grievances related to these Terms, please contact us:</p>
       <div class="policy-card">
         <p><strong>Grievance Officer � BrainyGrasp Learning Pvt. Ltd.</strong><br>
-        Email: <a href="https://mail.google.com/mail/?view=cm&to=brainygrasp@gmail.com&subject=BrainyGrasp%20Support" target="_blank" rel="noopener" style="color:#4280ca;">brainygrasp@gmail.com</a><br>
-        WhatsApp: <a href="https://wa.me/919677406373" style="color:#4280ca;">+91 96774 06373</a><br>
+        Email: <a href="https://mail.google.com/mail/?view=cm&to=brainygrasp@gmail.com&subject=BrainyGrasp%20Support" target="_blank" rel="noopener" style="color:#1d4ed8;">brainygrasp@gmail.com</a><br>
+        WhatsApp: <a href="https://wa.me/919677406373" style="color:#1d4ed8;">+91 96774 06373</a><br>
         Response Time: Within 48 hours (business days)</p>
       </div>
       <p>As required under the Consumer Protection (E-Commerce) Rules 2020 and IT Act 2000, we are committed to acknowledging all grievances within 48 hours and resolving them within 30 days.</p>
@@ -281,7 +298,7 @@
       <h3><i class="fas fa-file-contract" style="margin-right:10px;"></i>Questions About These Terms?</h3>
       <p>Our team is happy to clarify anything in these Terms &amp; Conditions.</p>
       <a href="https://mail.google.com/mail/?view=cm&to=brainygrasp@gmail.com&subject=BrainyGrasp%20Support" target="_blank" rel="noopener"><i class="fas fa-envelope"></i> Email Us</a>
-      <a href="https://wa.me/919677406373" style="background:#25d366;color:#fff;"><i class="fab fa-whatsapp"></i> WhatsApp</a>
+      <a href="https://wa.me/919677406373" style="background:#15803d;color:#fff;"><i class="fab fa-whatsapp"></i> WhatsApp</a>
     </div>
   </div>
 
@@ -322,7 +339,7 @@
       </div>
       <div class="footer-bottom">
         <div class="footer-bottom-inner">
-          <p>&copy; 2026 BrainyGrasp Learning Pvt. Ltd. All rights reserved.</p>
+          <p>&copy; 2026 BrainyGrasp Learning Pvt. Ltd. All rights reserved. &bull; Developed by <a href="https://www.linkedin.com/in/vasanthakumar31/" target="_blank" rel="noopener noreferrer" class="footer-credit-link">Vasanthakumar</a></p>
         </div>
       </div>
     </div>
@@ -333,7 +350,7 @@
   <div class="cart-sidebar" id="cartSidebar">
     <div class="cart-header">
       <h3>My Cart <span class="cart-item-count" id="cartItemCount">0</span></h3>
-      <button class="cart-close" id="cartClose"><i class="fas fa-times"></i></button>
+      <button class="cart-close" id="cartClose" aria-label="Close cart"><i class="fas fa-times"></i></button>
     </div>
     <div class="cart-body">
       <div class="cart-empty" id="cartEmpty"><i class="fas fa-shopping-bag"></i><p>Your cart is empty</p><a href="collections" class="btn btn-primary">Start Shopping</a></div>

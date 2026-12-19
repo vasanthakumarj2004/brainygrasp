@@ -28,7 +28,10 @@
   .storefront-home .brand-text-content h1 span,
   .storefront-home .brand-text-content p,
   .storefront-home .brand-text-content .btn-brand,
-  .storefront-home .brand-image-container { animation: none; opacity: 1; transform: none; }
+  .storefront-home .brand-image-container,
+  .storefront-home .about-content,
+  .storefront-home .about-features li,
+  .storefront-home .about-image-wrapper { animation: none; opacity: 1; transform: none; }
 }
 @media (max-width: 768px) {
   body.storefront-home { padding-top: 0; font-size: 16px; }
@@ -39,7 +42,7 @@
   .storefront-home .main-header { position: sticky; top: 0; height: auto; z-index: 1001; }
   .storefront-home .main-header > .container { padding: 0 12px; }
   .storefront-home .header-inner { height: 68px; padding: 0; gap: 8px; flex-wrap: nowrap; }
-  .storefront-home .logo { flex: 1 1 auto; min-width: 0; }
+  .storefront-home .logo { flex: 1 1 auto; min-width: 0; min-height: 44px; display: inline-flex; align-items: center; }
   .storefront-home .logo img.brand-logo { width: auto !important; height: 34px !important; max-width: 100%; object-fit: contain; }
   .storefront-home .header-actions { gap: 0 !important; flex: 0 0 auto; }
   .storefront-home .header-actions .header-action-btn { width: 44px !important; height: 44px !important; min-width: 44px; padding: 0; font-size: 18px !important; }
@@ -77,10 +80,13 @@
   .storefront-home .about-content .section-title { font-size: 1.625rem; }
   .storefront-home .about-text, .storefront-home .about-features li { font-size: 1rem; }
   .storefront-home .about-image-wrapper { width: 100%; max-width: 400px; margin-bottom: 40px; }
+  .storefront-home .floating-badge { padding: 14px 22px; max-width: calc(100% - 24px); }
   .storefront-home .faq-question { font-size: 1rem; text-align: left; gap: 12px; }
   .storefront-home .faq-question i { flex-shrink: 0; }
   .storefront-home .faq-answer p { font-size: .9375rem; }
-  .storefront-home .footer-links a, .storefront-home .footer-col a { font-size: .875rem; }
+  .storefront-home .main-footer { padding-bottom: 64px; }
+  .storefront-home .footer-col ul li { margin-bottom: 0; }
+  .storefront-home .footer-links a, .storefront-home .footer-col ul li a, .storefront-home .footer-whatsapp { font-size: .875rem; min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; }
   .storefront-home .whatsapp-float { bottom: calc(18px + env(safe-area-inset-bottom)) !important; }
   .storefront-home .back-to-top { right: 18px; bottom: calc(80px + env(safe-area-inset-bottom)); width: 44px; height: 44px; }
 }

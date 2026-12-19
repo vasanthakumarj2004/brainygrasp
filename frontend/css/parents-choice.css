@@ -138,3 +138,52 @@
   font-size: 24px;
   color: #0EA5E9;
 }
+
+@media (max-width: 768px) {
+  .pc-header {
+    padding: 24px 0 12px;
+  }
+
+  .pc-title {
+    font-size: 28px;
+    margin-bottom: 16px;
+  }
+
+  .pc-quick-filters {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .pc-age-pills {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .age-pill {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 8px 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .pc-sort select {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .pc-price-inputs input {
+    min-height: 44px;
+    width: 100%;
+    margin-bottom: 0;
+  }
+
+  .utility-inner {
+    flex-direction: column;
+    gap: 16px;
+    align-items: flex-start;
+  }
+}

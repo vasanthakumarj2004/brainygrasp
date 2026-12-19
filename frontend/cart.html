@@ -11,12 +11,12 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <style>
     :root {
-      --cp-primary: #667eea;
-      --cp-primary-dark: #5a67d8;
-      --cp-orange: #FF6B35;
-      --cp-orange-end: #f7b731;
-      --cp-green: #00b894;
-      --cp-green-dark: #218c74;
+      --cp-primary: #4338ca;
+      --cp-primary-dark: #3730a3;
+      --cp-orange: #c2410c;
+      --cp-orange-end: #9a3412;
+      --cp-green: #047857;
+      --cp-green-dark: #065f46;
       --cp-bg: #f4f7ff;
       --cp-card: #ffffff;
       --cp-text: #1e2533;
@@ -42,14 +42,28 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
-      padding: 12px 0;
+      gap: 12px;
+      padding: 10px 0;
+    }
+    .cp-header .logo {
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .cp-header-actions {
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
     }
     .cp-continue-btn {
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 8px;
-      padding: 10px 16px;
+      min-height: 44px;
+      width: auto;
+      padding: 10px 14px;
       border-radius: 10px;
       border: 1.5px solid var(--cp-border);
       background: #f8faff;
@@ -57,6 +71,7 @@
       font-weight: 700;
       font-size: 0.9rem;
       text-decoration: none;
+      white-space: nowrap;
       transition: all 0.2s ease;
     }
     .cp-continue-btn:hover {
@@ -82,7 +97,7 @@
       gap: 8px;
       font-size: 0.85rem;
       font-weight: 800;
-      color: #a0aec0;
+      color: #475569;
     }
     .cp-step.active { color: var(--cp-primary); }
     .cp-step-num {
@@ -90,7 +105,7 @@
       height: 28px;
       border-radius: 50%;
       background: #e2e8f0;
-      color: #64748b;
+      color: #334155;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -314,8 +329,10 @@
       gap: 4px;
     }
     .quantity-btn {
-      width: 36px;
-      height: 36px;
+      width: 44px;
+      height: 44px;
+      min-width: 44px;
+      min-height: 44px;
       border: none;
       border-radius: 9px;
       background: #fff;
@@ -348,12 +365,14 @@
       color: var(--cp-text);
     }
     .cart-item-remove {
-      width: 36px;
-      height: 36px;
+      width: 44px;
+      height: 44px;
+      min-width: 44px;
+      min-height: 44px;
       border: none;
       border-radius: 10px;
       background: transparent;
-      color: #a0aec0;
+      color: #475569;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
@@ -523,7 +542,9 @@
     }
 
     @media (max-width: 600px) {
-      .cp-main { padding: 18px 0 44px; }
+      .cp-header .brand-logo { height: 32px; }
+      .cp-continue-btn { padding: 8px 12px; font-size: 0.84rem; }
+      .cp-main { padding: 18px 0 44px; margin-top: 0; }
       .cp-card { padding: 16px; border-radius: 16px; }
       .cp-step-line { width: 24px; margin: 0 6px; }
       .cp-step span { display: none; }
@@ -534,6 +555,8 @@
       }
       .cp-item-right {
         justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
         padding-top: 10px;
         border-top: 1px dashed var(--cp-border);
       }
@@ -554,7 +577,7 @@
         <a href="index" class="logo" style="display: flex; align-items: center; gap: 8px; text-decoration: none;">
           <img src="images/logo.jpeg" alt="BrainyGrasp Logo" class="brand-logo">
         </a>
-        <div class="header-actions">
+        <div class="cp-header-actions">
           <a href="collections?collection=all" class="cp-continue-btn">
             <i class="fas fa-arrow-left"></i> Continue Shopping
           </a>

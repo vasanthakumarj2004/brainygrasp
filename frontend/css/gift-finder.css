@@ -136,10 +136,12 @@
 
   .gift-option {
     padding: 14px 8px;
+    min-height: 44px;
   }
 
   .gift-result-grid {
-    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)) !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px;
   }
 
   .gift-finder-actions {
@@ -149,6 +151,13 @@
 
   .gift-finder-actions .btn {
     width: 100%;
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 360px) {
+  .gift-result-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
   }
 }
 

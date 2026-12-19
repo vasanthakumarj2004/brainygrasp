@@ -25,7 +25,7 @@
     .co-header{background:var(--white);padding:14px 5%;display:flex;align-items:center;gap:16px;
       box-shadow:0 2px 12px rgba(102,126,234,.10);position:sticky;top:0;z-index:200}
     .co-header a{text-decoration:none;color:var(--muted);font-weight:700;font-size:.9rem;
-      display:flex;align-items:center;gap:6px;transition:color .2s}
+      display:inline-flex;align-items:center;gap:6px;min-height:44px;min-width:44px;padding:6px 8px;transition:color .2s}
     .co-header a:hover{color:var(--primary)}
     .co-logo{font-family:'Fredoka';font-size:1.6rem;color:var(--primary-dark);font-weight:700;
       margin:0 auto;letter-spacing:.5px}
@@ -66,13 +66,13 @@
     .profile-info{flex:1;min-width:0}
     .profile-name{font-weight:800;font-size:.95rem;color:var(--text)}
     .profile-tag{font-size:.75rem;color:var(--muted);margin-top:2px}
-    .profile-edit-link{font-size:.78rem;color:var(--primary);font-weight:700;
-      text-decoration:none;white-space:nowrap;transition:opacity .2s}
+    .profile-edit-link{font-size:.82rem;color:var(--primary);font-weight:700;
+      text-decoration:none;white-space:nowrap;min-height:44px;display:inline-flex;align-items:center;padding:6px 4px;transition:opacity .2s}
     .profile-edit-link:hover{opacity:.75}
 
     /* -- ADDRESS TABS -- */
     .addr-tabs{display:flex;gap:10px;margin-bottom:18px;flex-wrap:wrap}
-    .addr-tab{padding:8px 16px;border-radius:50px;border:1.5px solid var(--border);
+    .addr-tab{padding:8px 16px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;border-radius:50px;border:1.5px solid var(--border);
       font-size:.82rem;font-weight:700;cursor:pointer;background:#f8f9fa;
       transition:all .25s;color:var(--muted)}
     .addr-tab.active{background:var(--primary);color:#fff;border-color:var(--primary);
@@ -100,13 +100,14 @@
     .form-group{display:flex;flex-direction:column;gap:5px}
     .form-group label{font-size:.75rem;font-weight:800;color:var(--muted);
       text-transform:uppercase;letter-spacing:.6px}
-    .form-group input,.form-group select{padding:12px 14px;border:1.5px solid var(--border);
-      border-radius:var(--radius-sm);font-family:inherit;font-size:.93rem;
+    .form-group input,.form-group select{padding:12px 14px;min-height:46px;margin-bottom:0;border:1.5px solid var(--border);
+      border-radius:var(--radius-sm);font-family:inherit;font-size:16px;
       transition:all .2s;background:#f8f9fa;color:var(--text)}
     .form-group input:focus,.form-group select:focus{outline:none;border-color:var(--primary);
       background:var(--white);box-shadow:0 0 0 3px rgba(102,126,234,.12)}
     .form-group input.prefilled{background:rgba(0,184,148,.05);border-color:rgba(0,184,148,.4)}
-    .field-hint{font-size:.72rem;color:var(--muted);margin-top:3px}
+    .field-hint{font-size:.78rem;color:var(--muted);margin-top:6px;line-height:1.4}
+    .field-hint a{display:inline-flex;align-items:center;min-height:44px;padding:4px 0}
 
     /* -- PAYMENT -- */
     .payment-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px}
@@ -197,16 +198,16 @@
     /* -- PROMO CODE -- */
     .promo-wrap{margin-top:16px;padding-top:14px;border-top:1px solid var(--border)}
     .promo-row{display:flex;gap:8px}
-    .promo-row input{flex:1;padding:10px 12px;border:1.5px solid var(--border);
-      border-radius:var(--radius-sm);font-family:inherit;font-size:.85rem;background:#f8f9fa}
+    .promo-row input{flex:1;min-height:44px;margin-bottom:0;padding:10px 12px;border:1.5px solid var(--border);
+      border-radius:var(--radius-sm);font-family:inherit;font-size:16px;background:#f8f9fa}
     .promo-row input:focus{outline:none;border-color:var(--primary);background:#fff}
-    .btn-promo{padding:10px 16px;background:var(--primary);color:#fff;border:none;
+    .btn-promo{padding:10px 16px;min-height:44px;background:var(--primary);color:#fff;border:none;
       border-radius:var(--radius-sm);font-weight:800;font-size:.82rem;cursor:pointer;
       white-space:nowrap;transition:opacity .2s}
     .btn-promo:hover{opacity:.85}
     .promo-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
     .promo-chip{border:1px dashed rgba(102,126,234,.45);background:#f5f7ff;color:var(--primary-dark);
-      border-radius:99px;padding:4px 10px;font-size:.72rem;font-weight:800;cursor:pointer;
+      border-radius:99px;min-height:44px;padding:6px 12px;font-size:.75rem;font-weight:800;cursor:pointer;
       font-family:inherit;transition:all .15s}
     .promo-chip:hover{background:var(--primary);color:#fff;border-style:solid}
 
@@ -287,9 +288,11 @@
       .card{padding:18px 14px; margin-bottom:16px; width:100%; box-sizing:border-box; border-radius:14px;}
       .card-title{font-size:1.1rem; margin-bottom:14px;}
 
-      .profile-banner{flex-wrap:wrap; gap:10px; padding:12px; width:100%; box-sizing:border-box;}
-      .profile-info{min-width:0; flex:1 1 140px;}
-      .profile-name,.profile-tag{word-break:break-word; overflow-wrap:anywhere;}
+      .profile-banner{flex-wrap:wrap; gap:8px 12px; padding:12px; width:100%; box-sizing:border-box; align-items:flex-start;}
+      .profile-info{min-width:0; flex:1 1 180px;}
+      .profile-name,.profile-tag{overflow-wrap:break-word; word-break:normal;}
+      .profile-edit-link{flex:1 1 100%; padding-left:56px;}
+      .addr-tab{min-height:44px; display:inline-flex; align-items:center; justify-content:center;}
 
       .addr-tabs{flex-direction:column; width:100%; gap:8px;}
       .addr-tab{width:100%; text-align:center; justify-content:center; box-sizing:border-box;}

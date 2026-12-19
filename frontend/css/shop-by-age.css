@@ -2,163 +2,178 @@
 .shop-by-age {
   background: var(--bg-secondary);
 }
- 
-.age-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 20px;
-}
- 
-.age-card {
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-  position: relative;
-  display: block;
-  height: 300px;
-  transition: var(--transition);
-}
- 
-.age-card:hover {
-  transform: translateY(-8px);
-  box-shadow: var(--shadow-xl);
-}
- 
-.age-card-inner {
-  height: 100%;
-  position: relative;
-}
- 
-.age-card-bg {
-  position: absolute;
-  inset: 0;
-}
- 
-.age-card-bg img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
- 
-.age-card-overlay {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(to top, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0.1) 60%);
-}
- 
-.age-card-content {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  padding: 24px;
-  color: var(--text-white);
-  z-index: 2;
-}
- 
-.age-emoji {
-  font-size: 36px;
-  display: block;
-  margin-bottom: 8px;
-  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
-}
- 
-.age-card-content h3 {
-  font-family: var(--font-display);
-  font-size: 22px;
-  margin-bottom: 4px;
-}
- 
-.age-card-content p {
-  font-size: 14px;
-  opacity: 0.8;
-  margin-bottom: 8px;
-}
- 
-.age-card-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-weight: 700;
-  font-size: 14px;
-  color: var(--yellow);
-}
- 
-.age-card:hover .age-card-btn {
-  gap: 10px;
-}
- 
-/* === Skillmatics Age Grid Layout === */
+
+/* === Age Group Cards === */
 .skillmatics-age-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 30px;
-  justify-items: center;
-  padding: 20px 0;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+  margin-bottom: 24px;
+}
+
+.skillmatics-age-card {
+  appearance: none;
+  -webkit-appearance: none;
+  background: var(--bg-card, #ffffff);
+  border: 2px solid var(--border-light, #e2e8f0);
+  border-radius: var(--radius-lg, 18px);
+  padding: 20px 14px 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+  cursor: pointer;
+  width: 100%;
+  min-width: 0;
+  color: inherit;
+  font-family: inherit;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.skillmatics-age-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.09);
+  border-color: #93c5fd;
+}
+
+.skillmatics-age-card:focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 2px;
+}
+
+.skillmatics-age-card.active {
+  border-color: #1d4ed8;
+  background: #eff6ff;
+  box-shadow: 0 8px 22px rgba(29, 78, 216, 0.16);
+}
+
+.skillmatics-age-circle {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  color: #ffffff;
+  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.12);
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+}
+
+.skillmatics-age-card:hover .skillmatics-age-circle,
+.skillmatics-age-card.active .skillmatics-age-circle {
+  transform: scale(1.06);
+}
+
+.age-circle-0-3 { background: linear-gradient(135deg, #2563eb, #1e40af); }
+.age-circle-3   { background: linear-gradient(135deg, #d97706, #b45309); }
+.age-circle-6   { background: linear-gradient(135deg, #0284c7, #0369a1); }
+.age-circle-8   { background: linear-gradient(135deg, #059669, #047857); }
+
+.skillmatics-age-banner {
+  background-color: #1e40af;
+  color: #ffffff;
+  font-family: var(--font-display, 'Fredoka', sans-serif);
+  font-size: 16px;
+  font-weight: 600;
+  padding: 6px 16px;
+  border-radius: var(--radius-full, 999px);
+  line-height: 1.2;
+  white-space: nowrap;
+  transition: background-color 0.2s ease;
+}
+
+.skillmatics-age-card:hover .skillmatics-age-banner,
+.skillmatics-age-card.active .skillmatics-age-banner {
+  background-color: #c2410c;
+}
+
+.age-card-sub {
+  font-size: 13px;
+  line-height: 1.35;
+  color: #475569;
+  font-weight: 600;
+}
+
+/* === Empty / Error State === */
+.age-empty-state {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 48px 20px;
+  background: #ffffff;
+  border: 1px dashed #cbd5e1;
+  border-radius: 16px;
+  color: #475569;
+}
+
+.age-empty-state i {
+  font-size: 32px;
+  color: #64748b;
+  margin-bottom: 12px;
+  display: block;
+}
+
+.age-empty-state h3 {
+  color: #0f172a;
+  font-size: 18px;
+  margin: 0 0 6px;
+}
+
+.age-empty-state p {
+  margin: 0 0 18px;
+  font-size: 14px;
+}
+
+.age-empty-state .btn {
+  min-height: 44px;
+  padding: 10px 20px;
 }
 
 @media (max-width: 768px) {
   .skillmatics-age-grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 20px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .skillmatics-age-card {
+    padding: 16px 10px 14px;
+    gap: 8px;
+    border-radius: 14px;
+    min-height: 44px;
+  }
+
+  .skillmatics-age-circle {
+    width: 58px;
+    height: 58px;
+    font-size: 22px;
+  }
+
+  .skillmatics-age-banner {
+    font-size: 14px;
+    padding: 5px 12px;
+  }
+
+  .age-card-sub {
+    font-size: 12px;
   }
 }
 
-.skillmatics-age-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-decoration: none;
-  transition: transform 0.3s ease;
-  width: 100%;
-  max-width: 250px;
-}
+@media (max-width: 360px) {
+  .skillmatics-age-grid {
+    gap: 10px;
+  }
 
-.skillmatics-age-card:hover {
-  transform: translateY(-5px);
-}
+  .skillmatics-age-card {
+    padding: 14px 8px 12px;
+  }
 
-.skillmatics-age-circle {
-  width: 100%;
-  aspect-ratio: 1 / 1;
-  border-radius: 50%;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: -20px;
-  position: relative;
-  border: 4px solid var(--bg-card);
-  box-shadow: var(--shadow-md);
-  transition: box-shadow 0.3s ease;
+  .skillmatics-age-banner {
+    font-size: 13px;
+    padding: 5px 10px;
+  }
 }
-
-.skillmatics-age-card:hover .skillmatics-age-circle {
-  box-shadow: var(--shadow-xl);
-}
-
-.skillmatics-age-circle img {
-  width: 85%;
-  height: 85%;
-  object-fit: cover;
-  border-radius: 50%;
-}
-
-.skillmatics-age-banner {
-  background-color: var(--secondary);
-  color: var(--text-white);
-  font-family: var(--font-display);
-  font-size: 20px;
-  font-weight: 700;
-  padding: 10px 30px;
-  border-radius: var(--radius-full);
-  z-index: 2;
-  box-shadow: var(--shadow-sm);
-  text-align: center;
-  min-width: 140px;
-  transition: background-color 0.3s ease;
-}
-
-.skillmatics-age-card:hover .skillmatics-age-banner {
-  background-color: var(--secondary-dark);
-}
-

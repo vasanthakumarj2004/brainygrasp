@@ -319,15 +319,15 @@ input {
 }
 
 .nav-link-highlight {
-  color: var(--secondary) !important;
+  color: #c2410c !important;
 }
 
 .nav-link-new {
-  color: var(--success) !important;
+  color: #047857 !important;
 }
 
 .nav-link-sale {
-  color: var(--danger) !important;
+  color: #b91c1c !important;
 }
 
 /* Mega Menu */

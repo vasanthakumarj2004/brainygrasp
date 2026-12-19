@@ -4,6 +4,20 @@
 document.addEventListener('DOMContentLoaded', async () => {
   if (!checkAuth(true)) return;
 
+  // Bind navigation & logout immediately so controls stay responsive even if API fails
+  const logoutBtn = document.getElementById('btnLogout');
+  if (logoutBtn) logoutBtn.addEventListener('click', () => logoutAffiliate(false));
+
+  if (typeof window !== 'undefined' && typeof window.initAffDrawer === 'function') {
+    window.initAffDrawer();
+  } else {
+    const toggleBtn = document.getElementById('mobileToggle');
+    const sidebar = document.querySelector('.aff-sidebar');
+    if (toggleBtn && sidebar) {
+      toggleBtn.addEventListener('click', () => sidebar.classList.toggle('open'));
+    }
+  }
+
   // Show cached user info immediately from localStorage while API loads
   const cachedUser = getAffUser();
   if (cachedUser) {
@@ -58,17 +72,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         }).catch(() => {});
       }
     });
-  }
-
-  // Logout button handler
-  const logoutBtn = document.getElementById('btnLogout');
-  if (logoutBtn) logoutBtn.addEventListener('click', () => logoutAffiliate(false));
-
-  // Mobile sidebar toggle
-  const toggleBtn = document.getElementById('mobileToggle');
-  const sidebar = document.querySelector('.aff-sidebar');
-  if (toggleBtn && sidebar) {
-    toggleBtn.addEventListener('click', () => sidebar.classList.toggle('open'));
   }
 });
 

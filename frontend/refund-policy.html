@@ -6,13 +6,14 @@
   <title>Refund &amp; Replacement Policy | BrainyGrasp</title>
   <meta name="description" content="Read BrainyGrasp's refund and replacement policy. We offer replacements for damaged or defective products. No cash refunds for change of mind.">
   <link rel="stylesheet" href="css/common.css">
+  <link rel="stylesheet" href="css/search.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@300;400;500;600;700&family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <style>
     .policy-hero {
-      background: linear-gradient(135deg, #FF6B35 0%, #ff8c5a 100%);
+      background: linear-gradient(135deg, #c2410c 0%, #9a3412 100%);
       padding: 60px 0 50px;
       text-align: center;
       color: #fff;
@@ -26,12 +27,12 @@
     .policy-updated { display: inline-block; background: #fff3cd; color: #856404; font-size: 13px; font-weight: 600; padding: 6px 14px; border-radius: 20px; margin-bottom: 40px; border: 1px solid #ffc107; }
     .policy-section { margin-bottom: 44px; }
     .policy-section h2 { font-family: 'Fredoka', sans-serif; font-size: 24px; color: #1e1e1e; margin: 0 0 14px; display: flex; align-items: center; gap: 10px; }
-    .policy-section h2 .sec-icon { width: 36px; height: 36px; background: #fff0e8; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #FF6B35; font-size: 15px; flex-shrink: 0; }
+    .policy-section h2 .sec-icon { width: 36px; height: 36px; background: #fff0e8; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #c2410c; font-size: 15px; flex-shrink: 0; }
     .policy-section p { color: #4b5563; line-height: 1.8; font-size: 15px; margin: 0 0 12px; }
-    .policy-card { background: #f9fafb; border-left: 4px solid #FF6B35; border-radius: 0 12px 12px 0; padding: 18px 22px; margin: 18px 0; }
+    .policy-card { background: #f9fafb; border-left: 4px solid #c2410c; border-radius: 0 12px 12px 0; padding: 18px 22px; margin: 18px 0; }
     .policy-card p { margin: 0; }
     .policy-table { width: 100%; border-collapse: collapse; margin: 20px 0; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 12px rgba(0,0,0,0.07); }
-    .policy-table th { background: #FF6B35; color: #fff; padding: 14px 18px; text-align: left; font-family: 'Fredoka', sans-serif; font-size: 16px; font-weight: 500; }
+    .policy-table th { background: #c2410c; color: #fff; padding: 14px 18px; text-align: left; font-family: 'Fredoka', sans-serif; font-size: 16px; font-weight: 500; }
     .policy-table td { padding: 13px 18px; border-bottom: 1px solid #f0f0f0; color: #374151; font-size: 14px; line-height: 1.6; vertical-align: top; }
     .policy-table tr:last-child td { border-bottom: none; }
     .policy-table tr:nth-child(even) td { background: #fafafa; }
@@ -41,18 +42,18 @@
     .highlight-box { background: linear-gradient(135deg, #fff0e8, #fff8f3); border: 1px solid #ffcdb2; border-radius: 14px; padding: 22px 26px; margin: 24px 0; }
     .highlight-box h3 { font-family: 'Fredoka', sans-serif; font-size: 18px; color: #c2410c; margin: 0 0 10px; }
     .highlight-box ul { margin: 0; padding-left: 20px; color: #4b5563; font-size: 14px; line-height: 1.9; }
-    .contact-box { background: linear-gradient(135deg, #667eea, #764ba2); border-radius: 16px; padding: 30px; text-align: center; color: #fff; margin-top: 50px; }
+    .contact-box { background: linear-gradient(135deg, #4338ca, #764ba2); border-radius: 16px; padding: 30px; text-align: center; color: #fff; margin-top: 50px; }
     .contact-box h3 { font-family: 'Fredoka', sans-serif; font-size: 24px; margin: 0 0 10px; }
     .contact-box p { opacity: 0.9; margin: 0 0 20px; }
     .contact-box .contact-btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
     .contact-box a { display: inline-flex; align-items: center; gap: 8px; padding: 12px 22px; border-radius: 30px; font-weight: 700; font-size: 15px; text-decoration: none; transition: transform 0.2s; }
     .contact-box a:hover { transform: translateY(-2px); }
-    .btn-wa { background: #25d366; color: #fff; }
-    .btn-mail { background: #fff; color: #667eea; }
+    .btn-wa { background: #15803d; color: #fff; }
+    .btn-mail { background: #fff; color: #4338ca; }
     .steps-list { counter-reset: step-counter; list-style: none; padding: 0; margin: 0; }
     .steps-list li { counter-increment: step-counter; display: flex; align-items: flex-start; gap: 14px; padding: 14px 0; border-bottom: 1px dashed #e5e7eb; }
     .steps-list li:last-child { border-bottom: none; }
-    .steps-list li::before { content: counter(step-counter); display: flex; align-items: center; justify-content: center; min-width: 32px; height: 32px; background: #FF6B35; color: #fff; border-radius: 50%; font-weight: 700; font-size: 14px; margin-top: 1px; }
+    .steps-list li::before { content: counter(step-counter); display: flex; align-items: center; justify-content: center; min-width: 32px; height: 32px; background: #c2410c; color: #fff; border-radius: 50%; font-weight: 700; font-size: 14px; margin-top: 1px; }
     .steps-list li span { color: #374151; font-size: 14px; line-height: 1.7; }
   </style>
   <link rel="stylesheet" href="css/mobile-responsive.css">
@@ -90,7 +91,7 @@
     <div class="container">
       <div class="header-inner">
         <!-- Mobile Menu Toggle -->
-        <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Toggle mobile menu" aria-expanded="false" aria-controls="mobileNavSidebar">
+        <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Toggle mobile menu" aria-expanded="false" aria-controls="mainNav">
           <span></span><span></span><span></span>
         </button>
         <!-- Logo -->
@@ -120,6 +121,22 @@
       </div>
     </div>
   </header>
+
+  <!-- Modern Search Overlay -->
+  <div class="modern-search-overlay" id="modernSearchOverlay">
+    <div class="modern-search-container">
+      <div class="modern-search-box">
+        <i class="fas fa-search search-icon"></i>
+        <input type="text" id="modernSearchInput" placeholder="Search for toys, games, ages..." autocomplete="off">
+        <button class="modern-search-close" id="modernSearchClose" aria-label="Close search">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div class="modern-search-results-area">
+        <div id="modernSearchResults" class="modern-search-results"></div>
+      </div>
+    </div>
+  </div>
 
   <!-- Hero -->
   <div class="policy-hero">
@@ -173,7 +190,7 @@
       <h3 style="font-family:'Fredoka',sans-serif;font-size:18px;color:#374151;margin:24px 0 14px;">How to Raise a Request � Step by Step</h3>
       <ol class="steps-list">
         <li><span>Take clear photographs or an unboxing video immediately upon receiving a damaged product.</span></li>
-        <li><span>Contact us via WhatsApp at <a href="https://wa.me/919677406373" style="color:#FF6B35;font-weight:700;">+91 96774 06373</a> or email us at <a href="https://mail.google.com/mail/?view=cm&to=brainygrasp@gmail.com&subject=BrainyGrasp%20Support" target="_blank" rel="noopener" style="color:#FF6B35;font-weight:700;">brainygrasp@gmail.com</a> within 48 hours of delivery.</span></li>
+        <li><span>Contact us via WhatsApp at <a href="https://wa.me/919677406373" style="color:#c2410c;font-weight:700;">+91 96774 06373</a> or email us at <a href="https://mail.google.com/mail/?view=cm&to=brainygrasp@gmail.com&subject=BrainyGrasp%20Support" target="_blank" rel="noopener" style="color:#c2410c;font-weight:700;">brainygrasp@gmail.com</a> within 48 hours of delivery.</span></li>
         <li><span>Share your Order ID, photographs / video, and a brief description of the issue.</span></li>
         <li><span>Our team will review your request within 2 business days and confirm the replacement.</span></li>
         <li><span>The replacement unit will be dispatched within 5�7 business days after approval.</span></li>
@@ -226,7 +243,7 @@
         </tbody>
       </table>
 
-      <p style="font-size:13px;color:#6b7280;margin-top:8px;"><i class="fas fa-info-circle" style="color:#FF6B35;margin-right:4px;"></i>Refunds are credited to the original payment method (credit/debit card, UPI, net banking, or wallet). For COD orders, refunds are processed as bank transfers. Bank processing may take an additional 2�5 business days.</p>
+      <p style="font-size:13px;color:#6b7280;margin-top:8px;"><i class="fas fa-info-circle" style="color:#c2410c;margin-right:4px;"></i>Refunds are credited to the original payment method (credit/debit card, UPI, net banking, or wallet). For COD orders, refunds are processed as bank transfers. Bank processing may take an additional 2�5 business days.</p>
     </div>
 
     <!-- Cancellations -->
@@ -292,7 +309,7 @@
       </div>
       <div class="footer-bottom">
         <div class="footer-bottom-inner">
-          <p>&copy; 2026 BrainyGrasp Learning Pvt. Ltd. All rights reserved.</p>
+          <p>&copy; 2026 BrainyGrasp Learning Pvt. Ltd. All rights reserved. &bull; Developed by <a href="https://www.linkedin.com/in/vasanthakumar31/" target="_blank" rel="noopener noreferrer" class="footer-credit-link">Vasanthakumar</a></p>
           <div class="payment-icons">
             <span>Secure Payments via</span>
             <div class="payment-methods">
@@ -312,7 +329,7 @@
   <div class="cart-sidebar" id="cartSidebar">
     <div class="cart-header">
       <h3>My Cart <span class="cart-item-count" id="cartItemCount">0</span></h3>
-      <button class="cart-close" id="cartClose"><i class="fas fa-times"></i></button>
+      <button class="cart-close" id="cartClose" aria-label="Close cart"><i class="fas fa-times"></i></button>
     </div>
     <div class="cart-body">
       <div class="cart-empty" id="cartEmpty"><i class="fas fa-shopping-bag"></i><p>Your cart is empty</p><a href="collections" class="btn btn-primary">Start Shopping</a></div>

@@ -131,10 +131,12 @@
         .form-group select,
         .form-group textarea {
             width: 100%;
-            padding: 14px 18px;
+            min-height: 46px;
+            margin-bottom: 0;
+            padding: 12px 16px;
             border: 2px solid #f1f3f5;
             border-radius: 12px;
-            font-size: 1rem;
+            font-size: 16px;
             font-family: inherit;
             background: #f8f9fa;
             transition: all 0.3s ease;
@@ -162,14 +164,21 @@
 
         .gender-card input {
             position: absolute;
+            inset: 0;
+            width: 100% !important;
+            height: 100% !important;
+            margin: 0 !important;
             opacity: 0;
             cursor: pointer;
         }
 
         .gender-label {
-            display: block;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 44px;
             text-align: center;
-            padding: 12px;
+            padding: 10px 12px;
             background: #f8f9fa;
             border: 2px solid #f1f3f5;
             border-radius: 12px;
@@ -217,6 +226,11 @@
         }
 
         .skip-text a {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 44px;
+            padding: 8px 16px;
             color: var(--text-muted);
             text-decoration: none;
             font-weight: 600;
@@ -255,7 +269,7 @@
             .form-grid { grid-template-columns: 1fr; }
             .profile-setup-container { padding: 20px 14px; }
             .gender-options { gap: 8px; }
-            .gender-label { padding: 10px 6px; font-size: 0.88rem; }
+            .gender-label { min-height: 44px; padding: 10px 6px; font-size: 0.88rem; }
         }
     </style>
   <link rel="stylesheet" href="css/mobile-responsive.css">

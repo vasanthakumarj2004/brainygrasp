@@ -88,23 +88,29 @@ class MobileEnhancements {
             let startY = 0;
             let currentX = 0;
             let currentY = 0;
+            let hasMoved = false;
 
             card.addEventListener('touchstart', (e) => {
                 startX = e.touches[0].clientX;
                 startY = e.touches[0].clientY;
+                currentX = startX;
+                currentY = startY;
+                hasMoved = false;
             }, { passive: true });
 
             card.addEventListener('touchmove', (e) => {
                 currentX = e.touches[0].clientX;
                 currentY = e.touches[0].clientY;
+                hasMoved = true;
             }, { passive: true });
 
-            card.addEventListener('touchend', (e) => {
+            card.addEventListener('touchend', () => {
+                if (!hasMoved) return;
                 const diffX = startX - currentX;
                 const diffY = startY - currentY;
 
                 // Horizontal swipe (for quick actions)
-                if (Math.abs(diffX) > Math.abs(diffY) && Math.abs(diffX) > 50) {
+                if (Math.abs(diffX) > Math.abs(diffY) && Math.abs(diffX) > 60) {
                     if (diffX > 0) {
                         // Swipe left - quick view
                         this.handleQuickSwipe(card, 'left');
@@ -115,9 +121,6 @@ class MobileEnhancements {
                 }
             }, { passive: true });
         });
-
-        // Pull to refresh
-        this.setupPullToRefresh();
     }
 
     handleQuickSwipe(card, direction) {
@@ -396,39 +399,17 @@ class MobileEnhancements {
         // Mobile-specific layout adjustments
         document.body.classList.add('mobile-layout');
         document.body.classList.remove('desktop-layout');
-
-        // Adjust product grid
-        const productGrid = document.querySelector('.product-grid');
-        if (productGrid) {
-            productGrid.style.gridTemplateColumns = 'repeat(2, 1fr)';
-        }
     }
 
     enableDesktopLayout() {
         // Desktop-specific layout adjustments
         document.body.classList.add('desktop-layout');
         document.body.classList.remove('mobile-layout');
-
-        // Reset product grid
-        const productGrid = document.querySelector('.product-grid');
-        if (productGrid) {
-            productGrid.style.gridTemplateColumns = '';
-        }
     }
 
     // Mobile Cart Setup
     setupMobileCart() {
-        // Mobile cart optimizations
-        const cartBtn = document.querySelector('.cart-btn');
-        const cartSidebar = document.querySelector('.cart-sidebar');
-
-        if (cartBtn && cartSidebar && this.isMobile) {
-            // Make cart sidebar full screen on mobile
-            cartSidebar.style.width = '100%';
-            cartSidebar.style.maxWidth = '100%';
-        }
-
-        // Setup mobile cart gestures
+        // Setup mobile cart gestures; responsive sizing lives in CSS
         this.setupCartGestures();
     }
 
@@ -438,13 +419,17 @@ class MobileEnhancements {
 
         let startX = 0;
         let currentX = 0;
+        let hasMoved = false;
 
         cartSidebar.addEventListener('touchstart', (e) => {
             startX = e.touches[0].clientX;
+            currentX = startX;
+            hasMoved = false;
         }, { passive: true });
 
         cartSidebar.addEventListener('touchmove', (e) => {
             currentX = e.touches[0].clientX;
+            hasMoved = true;
             const diffX = currentX - startX;
 
             if (diffX > 50) {
@@ -452,7 +437,8 @@ class MobileEnhancements {
             }
         }, { passive: true });
 
-        cartSidebar.addEventListener('touchend', (e) => {
+        cartSidebar.addEventListener('touchend', () => {
+            if (!hasMoved) return;
             const diffX = currentX - startX;
 
             if (diffX > 100) {
@@ -471,10 +457,12 @@ class MobileEnhancements {
 
         if (cartSidebar) {
             cartSidebar.classList.remove('active');
+            cartSidebar.style.transform = '';
         }
         if (cartOverlay) {
             cartOverlay.classList.remove('active');
         }
+        document.body.style.overflow = '';
     }
 
     // Mobile Scroll Effects
@@ -554,18 +542,6 @@ const rippleCSS = `
 .touch-device .product-card:hover,
 .touch-device .add-to-cart-btn:hover {
     transform: none;
-}
-
-.mobile-layout .header {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    z-index: 1000;
-}
-
-.mobile-layout .hero {
-    margin-top: 60px;
 }
 
 .pull-to-refresh i {

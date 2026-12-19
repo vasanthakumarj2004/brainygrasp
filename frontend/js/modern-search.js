@@ -5,13 +5,68 @@
 
 document.addEventListener('DOMContentLoaded', () => {
     const searchBtn = document.getElementById('searchBtn');
-    const searchOverlay = document.getElementById('modernSearchOverlay');
+    if (!searchBtn) return;
+
+    if (!document.querySelector('link[href*="search.css"]')) {
+        const searchCss = document.createElement('link');
+        searchCss.rel = 'stylesheet';
+        searchCss.href = 'css/search.css';
+        document.head.appendChild(searchCss);
+    }
+
+    let searchOverlay = document.getElementById('modernSearchOverlay');
+    if (!searchOverlay) {
+        searchOverlay = document.createElement('div');
+        searchOverlay.className = 'modern-search-overlay';
+        searchOverlay.id = 'modernSearchOverlay';
+        searchOverlay.innerHTML = `
+            <div class="modern-search-container">
+                <div class="modern-search-box">
+                    <i class="fas fa-search search-icon"></i>
+                    <input type="text" id="modernSearchInput" placeholder="Search for toys, games, ages..." autocomplete="off">
+                    <button type="button" class="modern-search-close" id="modernSearchClose" aria-label="Close search">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                    </button>
+                </div>
+                <div class="modern-search-results-area">
+                    <div id="modernSearchResults" class="modern-search-results"></div>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(searchOverlay);
+    }
+
     const searchClose = document.getElementById('modernSearchClose');
     const searchInput = document.getElementById('modernSearchInput');
-    const suggestionsArea = document.getElementById('modernSearchSuggestions');
     const resultsArea = document.getElementById('modernSearchResults');
+    const resultsWrapper = searchOverlay.querySelector('.modern-search-results-area');
 
-    if (!searchBtn || !searchOverlay || !searchClose || !searchInput) return;
+    if (!searchClose || !searchInput) return;
+
+    // Ensure popular search suggestions exist when opening search
+    let suggestionsArea = document.getElementById('modernSearchSuggestions');
+    if (!suggestionsArea && resultsWrapper) {
+        suggestionsArea = document.createElement('div');
+        suggestionsArea.id = 'modernSearchSuggestions';
+        suggestionsArea.className = 'modern-search-suggestions';
+        suggestionsArea.innerHTML = `
+            <h4>Popular Searches</h4>
+            <div class="suggestion-tags">
+                <button type="button" class="search-tag">Sentence Safari</button>
+                <button type="button" class="search-tag">Mag Clash</button>
+                <button type="button" class="search-tag">Educational Toys</button>
+                <button type="button" class="search-tag">6+ Years</button>
+                <button type="button" class="search-tag">Birthday Gifts</button>
+            </div>
+        `;
+        resultsWrapper.insertBefore(suggestionsArea, resultsArea || null);
+    }
+
+    searchBtn.setAttribute('aria-controls', 'modernSearchOverlay');
+    searchBtn.setAttribute('aria-expanded', 'false');
+    searchOverlay.setAttribute('role', 'dialog');
+    searchOverlay.setAttribute('aria-modal', 'true');
+    searchOverlay.setAttribute('aria-label', 'Search products');
 
     const API_BASE = (window.BG_CONFIG && window.BG_CONFIG.API_BASE) || '';
 
@@ -25,15 +80,31 @@ document.addEventListener('DOMContentLoaded', () => {
     // Open Search
     searchBtn.addEventListener('click', (e) => {
         e.preventDefault();
+        const nav = document.getElementById('mainNav');
+        const mobileOverlay = document.getElementById('mobileOverlay');
+        const menuBtn = document.getElementById('mobileMenuBtn');
+        if (nav && nav.classList.contains('active')) {
+            nav.classList.remove('active');
+            if (mobileOverlay) mobileOverlay.classList.remove('active');
+            if (menuBtn) menuBtn.setAttribute('aria-expanded', 'false');
+            document.body.classList?.remove('mobile-nav-open');
+        }
         searchState.isOpen = true;
         searchOverlay.classList.add('active');
+        searchBtn.setAttribute('aria-expanded', 'true');
+        document.body.style.overflow = 'hidden';
+        document.body.classList?.add('search-open');
         setTimeout(() => searchInput.focus(), 100);
     });
 
     // Close Search
-    function closeSearch() {
+    function closeSearch(returnFocus = true) {
+        if (!searchState.isOpen) return;
         searchState.isOpen = false;
         searchOverlay.classList.remove('active');
+        searchBtn.setAttribute('aria-expanded', 'false');
+        document.body.style.overflow = '';
+        document.body.classList?.remove('search-open');
         searchInput.value = '';
         if (resultsArea) resultsArea.innerHTML = '';
         if (suggestionsArea) suggestionsArea.style.display = 'block';
@@ -42,14 +113,18 @@ document.addEventListener('DOMContentLoaded', () => {
             searchState.controller.abort();
             searchState.controller = null;
         }
+        if (returnFocus) searchBtn.focus();
     }
 
-    searchClose.addEventListener('click', closeSearch);
+    searchClose.addEventListener('click', () => closeSearch(true));
+    searchOverlay.addEventListener('click', (e) => {
+        if (e.target === searchOverlay) closeSearch(true);
+    });
 
     // Close on Escape key
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && searchState.isOpen) {
-            closeSearch();
+            closeSearch(true);
         }
     });
 
@@ -80,11 +155,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!resultsArea) return;
         resultsArea.innerHTML = `
             <div style="text-align:center; padding: 30px; width:100%; grid-column: 1 / -1;">
-                <div style="display:inline-block; width:32px; height:32px; border:3px solid #e0e7ff;
-                     border-top-color:#667eea; border-radius:50%; animation:spin 0.7s linear infinite;"></div>
+                <div class="search-loading-spinner"></div>
                 <p style="color:#666; font-family:'Nunito',sans-serif; margin-top:12px;">Searching...</p>
             </div>
-            <style>@keyframes spin{to{transform:rotate(360deg)}}</style>
         `;
     }
 

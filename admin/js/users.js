@@ -125,11 +125,17 @@
   function closeModal() {
     modalRequestSeq++;
     document.getElementById('modalOverlay')?.classList.remove('open');
+    if (document.body && document.body.classList) {
+      document.body.classList.remove('admin-modal-open');
+    }
   }
 
   async function openModal(id) {
     const reqSeq = ++modalRequestSeq;
     document.getElementById('modalOverlay')?.classList.add('open');
+    if (document.body && document.body.classList) {
+      document.body.classList.add('admin-modal-open');
+    }
     document.getElementById('modalTitle').textContent = `User #${id}`;
     document.getElementById('modalInfo').innerHTML =
       '<div style="color:var(--muted);grid-column:1/-1">Loading…</div>';

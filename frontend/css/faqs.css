@@ -19,10 +19,12 @@
  
 .faq-question {
   width: 100%;
+  min-height: 48px;
   padding: 18px 24px;
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 12px;
   font-size: 15px;
   font-weight: 600;
   color: var(--text-primary);
@@ -52,7 +54,7 @@
 }
  
 .faq-item.active .faq-answer {
-  max-height: 200px;
+  max-height: 600px;
 }
  
 .faq-answer p {

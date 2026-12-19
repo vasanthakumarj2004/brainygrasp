@@ -78,6 +78,16 @@ function initCart(retryCount = 0) {
 
   function openCart() {
 
+    const nav = document.getElementById('mainNav');
+    const mobileOverlay = document.getElementById('mobileOverlay');
+    const menuBtn = document.getElementById('mobileMenuBtn');
+    if (nav && nav.classList.contains('active')) {
+      nav.classList.remove('active');
+      if (mobileOverlay) mobileOverlay.classList.remove('active');
+      if (menuBtn) menuBtn.setAttribute('aria-expanded', 'false');
+      document.body.classList?.remove('mobile-nav-open');
+    }
+
     // TRIGGER UI UPDATE ON OPEN
 
     if (typeof updateCartCount === 'function') updateCartCount();
@@ -90,9 +100,11 @@ function initCart(retryCount = 0) {
 
     document.body.style.overflow = 'hidden';
 
+    cartClose.focus();
+
   }
 
-  function closeCart() {
+  function closeCart(returnFocus = true) {
 
     cartOverlay.classList.remove('active');
 
@@ -100,14 +112,91 @@ function initCart(retryCount = 0) {
 
     document.body.style.overflow = '';
 
+    if (returnFocus) cartBtn.focus();
+
   }
 
   cartBtn.addEventListener('click', openCart);
 
-  cartOverlay.addEventListener('click', closeCart);
+  cartOverlay.addEventListener('click', () => closeCart(true));
 
-  cartClose.addEventListener('click', closeCart);
+  cartClose.addEventListener('click', () => closeCart(true));
 
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && cartSidebar.classList.contains('active')) {
+      closeCart(true);
+    }
+  });
+
+}
+
+// === Mobile Drawer Sync Helpers ===
+
+function syncDrawerCartBadge() {
+  if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function') return;
+  const cart = typeof getCart === 'function' ? getCart() : [];
+  const totalQty = cart.reduce((sum, item) => sum + (item.quantity || 1), 0);
+  document.querySelectorAll('.drawer-cart-badge').forEach(el => {
+    el.textContent = String(totalQty);
+    el.style.display = totalQty > 0 ? 'inline-flex' : 'none';
+  });
+}
+
+function syncDrawerAccountLink() {
+  if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return;
+  const link = document.getElementById('mobileDrawerAccountLink');
+  if (!link) return;
+  let token = null;
+  let user = null;
+  try {
+    if (typeof localStorage !== 'undefined') {
+      token = localStorage.getItem('bg_token');
+      user = JSON.parse(localStorage.getItem('bg_user'));
+    }
+  } catch { }
+  const label = link.querySelector('.mobile-drawer-account-label');
+  if (token) {
+    const firstName = (user && user.name ? user.name : 'Account').split(' ')[0];
+    link.setAttribute('href', 'dashboard');
+    if (label) label.textContent = `My Account (${firstName})`;
+  } else {
+    link.setAttribute('href', 'login');
+    if (label) label.textContent = 'Sign In / Register';
+  }
+}
+
+function syncDrawerActiveRoute(nav) {
+  if (typeof window === 'undefined' || !window.location || typeof nav.querySelectorAll !== 'function') return;
+  const pathSeg = (window.location.pathname || '').split('/').pop()?.replace(/\.html$/i, '') || 'index';
+  const currentParams = new URLSearchParams(window.location.search || '');
+  const currentCollection = currentParams.get('collection');
+
+  const markFirstMatch = (links) => {
+    let matched = false;
+    links.forEach(link => {
+      link.classList.remove('nav-link-active');
+      if (typeof link.removeAttribute === 'function') link.removeAttribute('aria-current');
+      if (matched) return;
+      const href = link.getAttribute('href') || '';
+      if (!href || href.startsWith('http')) return;
+      try {
+        const target = new URL(href, window.location.origin || 'http://localhost');
+        const targetSeg = target.pathname.split('/').pop()?.replace(/\.html$/i, '') || 'index';
+        if (targetSeg !== pathSeg) return;
+        if (pathSeg === 'collections') {
+          const targetCol = target.searchParams.get('collection') || 'all';
+          const effectiveCurrent = currentCollection || 'all';
+          if (targetCol !== effectiveCurrent) return;
+        }
+        link.classList.add('nav-link-active');
+        link.setAttribute('aria-current', 'page');
+        matched = true;
+      } catch { }
+    });
+  };
+
+  markFirstMatch(nav.querySelectorAll('.nav-list a.nav-link'));
+  markFirstMatch(nav.querySelectorAll('.mobile-drawer-extras a.mobile-drawer-link'));
 }
 
 // === Mobile Menu ===
@@ -122,10 +211,26 @@ function initMobileMenu() {
 
   if (!menuBtn || !nav) return;
 
+  const isBrowserDom = typeof document.documentElement !== 'undefined';
+
   menuBtn.setAttribute('aria-controls', 'mainNav');
   menuBtn.setAttribute('aria-expanded', 'false');
 
+  function syncDrawerQuickState() {
+    if (!isBrowserDom) return;
+    syncDrawerCartBadge();
+    if (typeof syncDrawerAccountLink === 'function') syncDrawerAccountLink();
+    syncDrawerActiveRoute(nav);
+  }
+
   function openMenu() {
+
+    if (isBrowserDom) {
+      const cartSidebar = document.getElementById('cartSidebar');
+      const cartOverlay = document.getElementById('cartOverlay');
+      if (cartSidebar) cartSidebar.classList.remove('active');
+      if (cartOverlay) cartOverlay.classList.remove('active');
+    }
 
     nav.classList.add('active');
     menuBtn.setAttribute('aria-expanded', 'true');
@@ -133,12 +238,15 @@ function initMobileMenu() {
     if (overlay) overlay.classList.add('active');
 
     document.body.style.overflow = 'hidden';
+    document.body.classList?.add('mobile-nav-open');
+
+    syncDrawerQuickState();
 
     nav.querySelector('.nav-close-btn button')?.focus();
 
   }
 
-  function closeMenu() {
+  function closeMenu(options = {}) {
 
     nav.classList.remove('active');
     menuBtn.setAttribute('aria-expanded', 'false');
@@ -146,66 +254,164 @@ function initMobileMenu() {
     if (overlay) overlay.classList.remove('active');
 
     document.body.style.overflow = '';
+    document.body.classList?.remove('mobile-nav-open');
 
-    menuBtn.focus();
+    if (options.returnFocus !== false) {
+      menuBtn.focus();
+    }
 
   }
 
   menuBtn.addEventListener('click', openMenu);
 
-  if (overlay) overlay.addEventListener('click', closeMenu);
+  if (overlay) overlay.addEventListener('click', () => closeMenu());
+
+  if (isBrowserDom) {
+    const header = document.getElementById('mainHeader');
+    if (header) {
+      header.addEventListener('click', (e) => {
+        if (!nav.classList.contains('active')) return;
+        if (nav.contains(e.target) || menuBtn.contains(e.target)) return;
+        closeMenu();
+      });
+    }
+  }
 
   // Keep keyboard focus inside the open drawer and release it on Escape.
   document.addEventListener('keydown', function(e) {
     if (!nav.classList.contains('active')) return;
-    if (e.key === 'Escape') closeMenu();
+    if (e.key === 'Escape') {
+      closeMenu();
+      return;
+    }
     if (e.key === 'Tab') {
       const controls = [...nav.querySelectorAll('a[href], button:not(:disabled)')].filter(control => control.getClientRects().length);
       const first = controls[0], last = controls[controls.length - 1];
-      if (first && e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-      else if (last && !e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      if (!first) return;
+      if (typeof nav.contains === 'function' && !nav.contains(document.activeElement)) {
+        e.preventDefault();
+        first.focus();
+        return;
+      }
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     }
   });
+
   window.addEventListener('resize', () => {
-    if (window.innerWidth > 768 && nav.classList.contains('active')) closeMenu();
+    if (window.innerWidth > 768 && nav.classList.contains('active')) closeMenu({ returnFocus: false });
   });
 
-  // Inject a close (X) button at top of nav sidebar
+  // Inject a close (X) button & drawer brand header at top of nav sidebar
   if (!nav.querySelector('.nav-close-btn')) {
     const closeDiv = document.createElement('div');
     closeDiv.className = 'nav-close-btn';
-    closeDiv.style.textAlign = 'right';
-    closeDiv.style.marginBottom = '15px';
     const closeBtn = document.createElement('button');
     closeBtn.type = 'button';
     closeBtn.setAttribute('aria-label', 'Close menu');
-    closeBtn.innerHTML = '<i class="fas fa-times" style="font-size: 24px; color: #333;"></i>';
-    closeBtn.style.background = 'none';
-    closeBtn.style.border = 'none';
-    closeBtn.style.cursor = 'pointer';
-    closeBtn.style.padding = '10px';
-    closeBtn.addEventListener('click', closeMenu);
+    closeBtn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
+    closeBtn.addEventListener('click', () => closeMenu());
+    // Keep closeBtn as children[0] for storefront-mobile.test.js focus assertion
     closeDiv.appendChild(closeBtn);
+    if (isBrowserDom) {
+      const brand = document.createElement('div');
+      brand.className = 'mobile-drawer-brand';
+      brand.innerHTML = '<span class="mobile-drawer-brand-title">BrainyGrasp</span><span class="mobile-drawer-brand-sub">Explore &amp; Shop</span>';
+      closeDiv.appendChild(brand);
+    }
     nav.insertBefore(closeDiv, nav.firstChild);
+  }
+
+  // Inject structured Quick Access links inside mobile drawer (hidden on desktop via CSS)
+  if (isBrowserDom && !nav.querySelector('.mobile-drawer-extras')) {
+    const extras = document.createElement('div');
+    extras.className = 'mobile-drawer-extras';
+    extras.innerHTML = `
+      <div class="mobile-drawer-section-label">Quick Access</div>
+      <a href="index" class="mobile-drawer-link">
+        <span class="mobile-drawer-link-left">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5"></path><path d="M5 10v10h14V10"></path></svg>
+          <span>Home</span>
+        </span>
+      </a>
+      <a href="gift-finder" class="mobile-drawer-link">
+        <span class="mobile-drawer-link-left">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 12 20 22 4 22 4 12"></polyline><rect x="2" y="7" width="20" height="5"></rect><line x1="12" y1="22" x2="12" y2="7"></line><path d="M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7z"></path><path d="M12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z"></path></svg>
+          <span>Gift Finder</span>
+        </span>
+      </a>
+      <a href="cart" class="mobile-drawer-link">
+        <span class="mobile-drawer-link-left">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
+          <span>My Cart</span>
+        </span>
+        <span class="drawer-cart-badge" style="display:none;">0</span>
+      </a>
+      <a href="login" id="mobileDrawerAccountLink" class="mobile-drawer-link">
+        <span class="mobile-drawer-link-left">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+          <span class="mobile-drawer-account-label">Sign In / Register</span>
+        </span>
+      </a>
+      <a href="rewards" class="mobile-drawer-link">
+        <span class="mobile-drawer-link-left">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="6"></circle><path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"></path></svg>
+          <span>Rewards</span>
+        </span>
+      </a>
+      <a href="blogs" class="mobile-drawer-link">
+        <span class="mobile-drawer-link-left">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+          <span>Blogs</span>
+        </span>
+      </a>
+      <a href="faqs" class="mobile-drawer-link">
+        <span class="mobile-drawer-link-left">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+          <span>FAQs &amp; Help</span>
+        </span>
+      </a>
+      <a href="about" class="mobile-drawer-link">
+        <span class="mobile-drawer-link-left">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+          <span>About Us</span>
+        </span>
+      </a>
+      <a href="https://wa.me/919677406373" target="_blank" rel="noopener noreferrer" class="mobile-drawer-link mobile-drawer-link-wa">
+        <span class="mobile-drawer-link-left">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
+          <span>WhatsApp Support</span>
+        </span>
+      </a>
+    `;
+    nav.appendChild(extras);
+    extras.querySelectorAll('a').forEach(link => {
+      link.addEventListener('click', () => closeMenu({ returnFocus: false }));
+    });
   }
 
   // Mega-menu items: first tap opens dropdown, second tap navigates to page.
   document.querySelectorAll('.nav-item.has-mega .nav-link').forEach(link => {
+    if (isBrowserDom) link.setAttribute('aria-expanded', 'false');
     link.addEventListener('click', (e) => {
       if (window.innerWidth <= 768) {
         const navItem = link.closest('.nav-item');
         if (navItem.classList.contains('open')) {
           // Already open — let the browser navigate to the href
-          closeMenu();
+          closeMenu({ returnFocus: false });
           return;
         }
         // First tap — open the mega dropdown, don't navigate
         e.preventDefault();
         // Close any other open mega menus
         document.querySelectorAll('.nav-item.has-mega.open').forEach(item => {
-          if (item !== navItem) item.classList.remove('open');
+          if (item !== navItem) {
+            item.classList.remove('open');
+            item.querySelector('.nav-link')?.setAttribute('aria-expanded', 'false');
+          }
         });
         navItem.classList.add('open');
+        link.setAttribute('aria-expanded', 'true');
       }
     });
   });
@@ -213,16 +419,18 @@ function initMobileMenu() {
   // Non-mega nav items — navigate and close the menu
   document.querySelectorAll('.nav-item:not(.has-mega) .nav-link').forEach(link => {
     link.addEventListener('click', () => {
-      closeMenu();
+      closeMenu({ returnFocus: false });
     });
   });
 
   // Links inside mega-menu dropdowns — navigate and close menu
   document.querySelectorAll('.mega-menu a').forEach(link => {
     link.addEventListener('click', () => {
-      closeMenu();
+      closeMenu({ returnFocus: false });
     });
   });
+
+  syncDrawerQuickState();
 
 }
 
@@ -373,6 +581,8 @@ if (typeof updateCartCount === 'undefined') {
 
     });
 
+    syncDrawerCartBadge();
+
     // Update cart sidebar if open
 
     const cartSidebar = document.getElementById('cartSidebar');
@@ -390,6 +600,8 @@ if (typeof updateCartCount === 'undefined') {
 // === Render Cart Sidebar ===
 
 function renderCartSidebar() {
+
+  syncDrawerCartBadge();
 
   const cart = getCart();
 
@@ -908,6 +1120,8 @@ function initQuickView() {
 
   function closeQuickView() {
 
+    if (!modal.classList.contains('active')) return;
+
     modal.classList.remove('active');
 
     overlay.classList.remove('active');
@@ -1188,7 +1402,7 @@ function syncAuthHeader() {
 
     userBtn.innerHTML = `
 
-      <i class="fas fa-user-check" style="color:#FF6B35"></i>
+      <i class="fas fa-user-check" style="color:#C2410C"></i>
 
       <span class="user-name-label">${escapeHTML(firstName)}</span>
 
@@ -1207,6 +1421,8 @@ function syncAuthHeader() {
     userBtn.innerHTML = `<i class="fas fa-user"></i>`;
 
   }
+
+  if (typeof syncDrawerAccountLink === 'function') syncDrawerAccountLink();
 
 }
 

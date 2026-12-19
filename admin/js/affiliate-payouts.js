@@ -35,14 +35,32 @@
       });
     }
 
-    // Modal Cancel handler
+    // Modal Cancel, backdrop, and Escape handlers
+    function closePayoutModal() {
+      document.getElementById('payoutModal')?.classList.remove('open');
+      if (document.body && document.body.classList) {
+        document.body.classList.remove('admin-modal-open');
+      }
+      activeSelectedAffiliateId = null;
+    }
+
     const cancelBtn = document.getElementById('modalCancelBtn');
     if (cancelBtn) {
-      cancelBtn.addEventListener('click', () => {
-        document.getElementById('payoutModal').classList.remove('open');
-        activeSelectedAffiliateId = null;
+      cancelBtn.addEventListener('click', closePayoutModal);
+    }
+
+    const payoutModalEl = document.getElementById('payoutModal');
+    if (payoutModalEl) {
+      payoutModalEl.addEventListener('click', e => {
+        if (e.target === payoutModalEl) closePayoutModal();
       });
     }
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && document.getElementById('payoutModal')?.classList.contains('open')) {
+        closePayoutModal();
+      }
+    });
 
     // Modal Confirm handler
     const confirmBtn = document.getElementById('modalConfirmBtn');
@@ -121,7 +139,7 @@
           <td>${fmtPayoutDate(a.last_payout_date) || 'Never'}</td>
           <td>
             ${hasUnpaid ? `
-              <button class="btn-primary" style="background:#22c55e; padding:6px 14px; font-size:12px;" data-payout-id="${Number(a.affiliate_id)}" data-payout-name="${escapeHTML(a.name)}" data-payout-balance="${Number(bal)}">
+              <button type="button" class="btn-primary btn-mark-paid" data-payout-id="${Number(a.affiliate_id)}" data-payout-name="${escapeHTML(a.name)}" data-payout-balance="${Number(bal)}">
                 <i class="fas fa-check-circle"></i> Mark as Paid
               </button>
             ` : `
@@ -140,6 +158,9 @@
     document.getElementById('m_ref').value = '';
     document.getElementById('m_note').value = '';
     document.getElementById('payoutModal').classList.add('open');
+    if (document.body && document.body.classList) {
+      document.body.classList.add('admin-modal-open');
+    }
   }
 
   async function processMarkAsPaid(affiliateId, payment_reference, admin_note) {
@@ -157,6 +178,9 @@
 
       showToast('✅ ' + data.message, 'ok');
       document.getElementById('payoutModal').classList.remove('open');
+      if (document.body && document.body.classList) {
+        document.body.classList.remove('admin-modal-open');
+      }
       activeSelectedAffiliateId = null;
 
       await loadWallets();

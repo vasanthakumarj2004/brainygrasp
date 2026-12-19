@@ -40,7 +40,7 @@
   top: -12px;
   left: 50%;
   transform: translateX(-50%);
-  background: linear-gradient(135deg, var(--primary), var(--pink));
+  background: linear-gradient(135deg, #4338ca, #6d28d9);
   color: var(--text-white);
   padding: 4px 16px;
   border-radius: var(--radius-full);
@@ -157,4 +157,34 @@
   color: var(--primary-light);
   font-size: 20px;
 }
- 
+
+@media (max-width: 900px) {
+  .rewards-tiers {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+
+  .reward-tier.featured {
+    transform: none;
+  }
+
+  .reward-tier.featured:hover {
+    transform: translateY(-4px);
+  }
+
+  .rewards-steps {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .reward-step {
+    width: 100%;
+    min-width: 0;
+    max-width: 420px;
+  }
+
+  .reward-step-arrow {
+    transform: rotate(90deg);
+  }
+}
+

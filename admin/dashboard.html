@@ -127,9 +127,12 @@
 <body>
 
   <!-- Sidebar -->
-  <aside class="sidebar">
+  <aside class="sidebar" id="adminSidebar" aria-label="Admin Navigation">
     <div class="logo">
-      <i class="fas fa-brain"></i><span>BrainGrasp</span>
+      <div class="logo-brand"><i class="fas fa-brain" aria-hidden="true"></i><span>BrainGrasp</span></div>
+      <button type="button" class="admin-sidebar-close" id="adminSidebarClose" aria-label="Close navigation menu">
+        <i class="fas fa-times" aria-hidden="true"></i>
+      </button>
     </div>
     <nav>
       <a href="dashboard" class="active"><i class="fas fa-chart-pie"></i> Dashboard</a>
@@ -141,6 +144,15 @@
       <a href="#" id="logoutBtn" class="logout-link"><i class="fas fa-sign-out-alt"></i> Logout</a>
     </nav>
   </aside>
+  <div class="admin-sidebar-backdrop" id="adminSidebarBackdrop" hidden></div>
+
+  <header class="admin-mobile-bar">
+    <button type="button" class="admin-hamburger-btn" id="adminMenuToggle" aria-label="Open navigation menu" aria-expanded="false" aria-controls="adminSidebar">
+      <i class="fas fa-bars" aria-hidden="true"></i>
+    </button>
+    <div class="admin-mobile-brand"><i class="fas fa-brain" aria-hidden="true"></i><span>BrainGrasp Admin</span></div>
+    <div class="admin-mobile-avatar" aria-hidden="true">A</div>
+  </header>
 
   <!-- Main -->
   <main class="main">
@@ -152,7 +164,7 @@
         <div class="topbar-sub" id="dateLabel"></div>
       </div>
       <div class="topbar-right">
-        <div class="btn-refresh" id="refreshBtn" title="Refresh"><i class="fas fa-sync-alt"></i></div>
+        <button type="button" class="btn-refresh" id="refreshBtn" title="Refresh" aria-label="Refresh dashboard"><i class="fas fa-sync-alt" aria-hidden="true"></i></button>
         <div class="avatar">A</div>
       </div>
     </div>

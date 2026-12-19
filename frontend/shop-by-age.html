@@ -4,8 +4,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>BrainyGrasp - Where Learning Meets Play!</title>
+  <title>Shop by Age - BrainyGrasp</title>
   <link rel="stylesheet" href="css/common.css">
+  <link rel="stylesheet" href="css/shop-by-category.css">
   <link rel="stylesheet" href="css/shop-by-age.css">
   <link rel="stylesheet" href="css/search.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -55,7 +56,7 @@
       <div class="header-inner">
         <!-- Mobile Menu Toggle -->
         <!-- Mobile Menu Toggle -->
-        <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Toggle mobile menu" aria-expanded="false" aria-controls="mobileNavSidebar">
+        <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Toggle mobile menu" aria-expanded="false" aria-controls="mainNav">
           <span></span><span></span><span></span>
         </button>
 
@@ -109,13 +110,13 @@
 
         <!-- Header Actions -->
         <div class="header-actions">
-          <a href="https://wa.me/919677406373" class="header-action-btn whatsapp-btn">
+          <a href="https://wa.me/919677406373" class="header-action-btn whatsapp-btn" aria-label="Contact via WhatsApp">
             <i class="fab fa-whatsapp"></i>
           </a>
           <button class="header-action-btn search-btn" id="searchBtn" aria-label="Open search">
             <i class="fas fa-search"></i>
           </button>
-          <div class="cart-btn-wrapper" style="position:relative;display:inline-flex;align-items:center;"margin-right:6px;">
+          <div class="cart-btn-wrapper" style="position:relative;display:inline-flex;align-items:center;margin-right:6px;">
             <button class="header-action-btn cart-btn" id="cartBtn" aria-label="Open cart">
               <i class="fas fa-shopping-bag"></i>
             </button>
@@ -217,170 +218,107 @@
 
 
   <!-- Shop By Age Section -->
-  <section class="section shop-by-age" id="shopByAge">
+  <section class="section category-showcase-section shop-by-age" id="shopByAge">
     <div class="container">
       <div class="section-header">
-        <h2 class="section-title" style="color: var(--blue);">Shop By Age <span class="title-emoji">✨</span></h2>
-        <p class="section-subtitle">Find the perfect learning toy for your child's age group</p>
+        <h1 class="section-title" id="ageDynamicTitle">Shop by Age</h1>
+        <p class="section-subtitle" id="ageDynamicSubtitle">Find the perfect hands-on learning toy for your child's age group.</p>
       </div>
-      <div class="skillmatics-age-grid">
-        <a href="#" class="skillmatics-age-card">
-          <div class="skillmatics-age-circle" style="background-color: #5880C1;">
-            <img src="https://images.unsplash.com/photo-1515488042361-ee00e0ddd4e4?w=400&h=400&fit=crop"
-              alt="0-3 Years">
+
+      <!-- Age Group Cards -->
+      <div class="skillmatics-age-grid" role="group" aria-label="Filter toys by age group">
+        <button type="button" class="skillmatics-age-card" data-age="0-3" aria-pressed="false">
+          <div class="skillmatics-age-circle age-circle-0-3">
+            <i class="fas fa-baby" aria-hidden="true"></i>
           </div>
-          <div class="skillmatics-age-banner">0-3 Years</div>
-        </a>
-        <a href="#" class="skillmatics-age-card">
-          <div class="skillmatics-age-circle" style="background-color: #F7D046;">
-            <img src="https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9?w=400&h=400&fit=crop" alt="3+ Years">
+          <span class="skillmatics-age-banner">0-3 Years</span>
+          <span class="age-card-sub">Sensory &amp; early discovery</span>
+        </button>
+        <button type="button" class="skillmatics-age-card" data-age="3+" aria-pressed="false">
+          <div class="skillmatics-age-circle age-circle-3">
+            <i class="fas fa-puzzle-piece" aria-hidden="true"></i>
           </div>
-          <div class="skillmatics-age-banner">3+ Years</div>
-        </a>
-        <a href="#" class="skillmatics-age-card">
-          <div class="skillmatics-age-circle" style="background-color: #A1D4E9;">
-            <img src="https://images.unsplash.com/photo-1596461404969-9ae70f2830c1?w=400&h=400&fit=crop" alt="6+ Years">
+          <span class="skillmatics-age-banner">3+ Years</span>
+          <span class="age-card-sub">Building &amp; creative play</span>
+        </button>
+        <button type="button" class="skillmatics-age-card" data-age="6+" aria-pressed="false">
+          <div class="skillmatics-age-circle age-circle-6">
+            <i class="fas fa-lightbulb" aria-hidden="true"></i>
           </div>
-          <div class="skillmatics-age-banner">6+ Years</div>
-        </a>
-        <a href="#" class="skillmatics-age-card">
-          <div class="skillmatics-age-circle" style="background-color: #77C18F;">
-            <img src="https://images.unsplash.com/photo-1503676260728-1c00da094a0b?w=400&h=400&fit=crop" alt="8+ Years">
+          <span class="skillmatics-age-banner">6+ Years</span>
+          <span class="age-card-sub">Logic &amp; skill games</span>
+        </button>
+        <button type="button" class="skillmatics-age-card" data-age="8+" aria-pressed="false">
+          <div class="skillmatics-age-circle age-circle-8">
+            <i class="fas fa-rocket" aria-hidden="true"></i>
           </div>
-          <div class="skillmatics-age-banner">8+ Years</div>
-        </a>
+          <span class="skillmatics-age-banner">8+ Years</span>
+          <span class="age-card-sub">Strategy &amp; STEM play</span>
+        </button>
+      </div>
+
+      <!-- Quick Age Filter Pills -->
+      <div class="category-age-pills" id="agePills">
+        <button type="button" class="age-pill active" data-age="">All Ages</button>
+        <button type="button" class="age-pill" data-age="0-3">0-3</button>
+        <button type="button" class="age-pill" data-age="3+">3+</button>
+        <button type="button" class="age-pill" data-age="6+">6+</button>
+        <button type="button" class="age-pill" data-age="8+">8+</button>
       </div>
 
       <div class="shop-layout" id="shopLayout">
         <aside class="filter-sidebar" id="filterSidebar">
           <div class="filter-sidebar-header">
             <h3><i class="fas fa-filter"></i> Filters</h3>
-            <button class="filter-close-btn" id="filterCloseBtn"><i class="fas fa-times"></i></button>
+            <button type="button" class="filter-close-btn" id="filterCloseBtn" aria-label="Close filters"><i class="fas fa-times"></i></button>
           </div>
 
           <div class="filter-group">
-            <h4 class="filter-title">Price Range</h4>
-            <div class="filter-options">
-              <label class="filter-checkbox">
-                <input type="checkbox" value="under500" data-filter-type="price">
-                <span class="checkmark"></span> Under &#8377;500
-              </label>
-              <label class="filter-checkbox">
-                <input type="checkbox" value="500-1000" data-filter-type="price">
-                <span class="checkmark"></span> &#8377;500 - &#8377;1000
-              </label>
-              <label class="filter-checkbox">
-                <input type="checkbox" value="above1000" data-filter-type="price">
-                <span class="checkmark"></span> Above &#8377;1000
-              </label>
+            <h4 class="filter-title">Price</h4>
+            <div class="filter-price-inputs">
+              <div class="price-input">
+                <span>&#8377;</span>
+                <input type="number" id="agePriceMin" placeholder="Min" min="0" aria-label="Minimum price">
+              </div>
+              <div class="price-input">
+                <span>&#8377;</span>
+                <input type="number" id="agePriceMax" placeholder="Max" min="0" aria-label="Maximum price">
+              </div>
+            </div>
+            <button type="button" class="btn btn-primary" id="agePriceApply"
+              style="width:100%; margin-top:10px; padding:10px; min-height:44px; font-size:14px;">Apply</button>
+          </div>
+
+          <div class="filter-group">
+            <h4 class="filter-title">Categories</h4>
+            <div class="filter-options" id="ageFilterCategories">
+              <!-- JS Populated -->
             </div>
           </div>
 
           <div class="filter-group">
-            <h4 class="filter-title">Shop by Category</h4>
-            <div class="filter-options">
-              <label class="filter-checkbox">
-                <input type="checkbox" value="Arts & Crafts" data-filter-type="categories">
-                <span class="checkmark"></span> Arts & Crafts
-              </label>
-              <label class="filter-checkbox">
-                <input type="checkbox" value="Puzzles & Pretend" data-filter-type="categories">
-                <span class="checkmark"></span> Puzzles & Pretend
-              </label>
-              <label class="filter-checkbox">
-                <input type="checkbox" value="Learning Products" data-filter-type="categories">
-                <span class="checkmark"></span> Learning Products
-              </label>
-              <label class="filter-checkbox">
-                <input type="checkbox" value="Card & Board Games" data-filter-type="categories">
-                <span class="checkmark"></span> Card & Board Games
-              </label>
-              <label class="filter-checkbox">
-                <input type="checkbox" value="Infant Toys" data-filter-type="categories">
-                <span class="checkmark"></span> Infant Toys
-              </label>
-            </div>
-          </div>
-
-          <div class="filter-group">
-            <h4 class="filter-title">Develop Key Skills</h4>
-            <div class="filter-options">
-              <label class="filter-checkbox">
-                <input type="checkbox" value="Fine Motor" data-filter-type="skills">
-                <span class="checkmark"></span> Fine Motor
-              </label>
-              <label class="filter-checkbox">
-                <input type="checkbox" value="Focus & Attention" data-filter-type="skills">
-                <span class="checkmark"></span> Focus & Attention
-              </label>
-              <label class="filter-checkbox">
-                <input type="checkbox" value="Logical Reasoning" data-filter-type="skills">
-                <span class="checkmark"></span> Logical Reasoning
-              </label>
-              <label class="filter-checkbox">
-                <input type="checkbox" value="Social & Communication" data-filter-type="skills">
-                <span class="checkmark"></span> Social & Communication
-              </label>
-              <label class="filter-checkbox">
-                <input type="checkbox" value="Sensory Development" data-filter-type="skills">
-                <span class="checkmark"></span> Sensory Development
-              </label>
-              <label class="filter-checkbox">
-                <input type="checkbox" value="Creativity" data-filter-type="skills">
-                <span class="checkmark"></span> Creativity
-              </label>
+            <h4 class="filter-title">Key Skills</h4>
+            <div class="filter-options" id="ageFilterSkills">
+              <!-- JS Populated -->
             </div>
           </div>
 
           <div class="filter-group">
             <h4 class="filter-title">Themes</h4>
-            <div class="filter-options">
-              <label class="filter-checkbox">
-                <input type="checkbox" value="Animals" data-filter-type="themes">
-                <span class="checkmark"></span> Animals
-              </label>
-              <label class="filter-checkbox">
-                <input type="checkbox" value="Space" data-filter-type="themes">
-                <span class="checkmark"></span> Space
-              </label>
-              <label class="filter-checkbox">
-                <input type="checkbox" value="Dinosaurs" data-filter-type="themes">
-                <span class="checkmark"></span> Dinosaurs
-              </label>
-              <label class="filter-checkbox">
-                <input type="checkbox" value="Ocean" data-filter-type="themes">
-                <span class="checkmark"></span> Ocean
-              </label>
-              <label class="filter-checkbox">
-                <input type="checkbox" value="Classics" data-filter-type="themes">
-                <span class="checkmark"></span> Classics
-              </label>
-            </div>
-          </div>
-
-          <div class="filter-group">
-            <h4 class="filter-title">Product Type</h4>
-            <div class="filter-options">
-              <label class="filter-checkbox">
-                <input type="checkbox" value="Single Products" data-filter-type="types">
-                <span class="checkmark"></span> Single Products
-              </label>
-              <label class="filter-checkbox">
-                <input type="checkbox" value="Bundles" data-filter-type="types">
-                <span class="checkmark"></span> Bundles
-              </label>
+            <div class="filter-options" id="ageFilterThemes">
+              <!-- JS Populated -->
             </div>
           </div>
         </aside>
 
         <div class="shop-main">
           <div class="shop-top-bar">
-            <button class="mobile-filter-btn" id="mobileFilterBtn">
+            <button type="button" class="mobile-filter-btn" id="mobileFilterBtn">
               <i class="fas fa-filter"></i> Filter
             </button>
             <div class="shop-results-count" id="shopByAgeCount">0 Products</div>
             <div class="shop-sort">
-              <select id="sortBySelect" class="sort-select">
+              <select id="sortBySelect" class="sort-select" aria-label="Sort products">
                 <option value="default">Sort By</option>
                 <option value="bestsellers">Best Sellers</option>
                 <option value="price-low">Price: Low to High</option>
@@ -393,21 +331,6 @@
           <div class="products-grid shop-page-grid" id="shopByAgeGrid">
             <!-- Populated by JS -->
           </div>
-        </div>
-      </div>
-
-      <!-- Cross-sell Sliders inside Shop by Age context -->
-      <div class="discovery-section">
-        <h3 class="discovery-title">You May Also Like</h3>
-        <div class="products-slider-wrapper">
-          <div class="products-grid slider-grid" id="youMayAlsoLikeGrid"></div>
-        </div>
-      </div>
-
-      <div class="discovery-section">
-        <h3 class="discovery-title">Recently Viewed</h3>
-        <div class="products-slider-wrapper">
-          <div class="products-grid slider-grid" id="recentlyViewedGrid"></div>
         </div>
       </div>
     </div>
@@ -613,12 +536,12 @@
           </ul>
           <h4 class="mt-20">Contact</h4>
           <a href="https://wa.me/919677406373" class="footer-whatsapp"><i class="fab fa-whatsapp"></i> WhatsApp Us</a>
-          <a href="https://mail.google.com/mail/?view=cm&to=brainygrasp@gmail.com&subject=BrainyGrasp%20Support" target="_blank" rel="noopener" class="footer-whatsapp" style="margin-top:8px;background:#4280ca;"><i class="fas fa-envelope"></i> Email Support</a>
+          <a href="https://mail.google.com/mail/?view=cm&to=brainygrasp@gmail.com&subject=BrainyGrasp%20Support" target="_blank" rel="noopener" class="footer-whatsapp" style="margin-top:8px;background:#1d4ed8;"><i class="fas fa-envelope"></i> Email Support</a>
         </div>
       </div>
       <div class="footer-bottom">
         <div class="footer-bottom-inner">
-          <p>&copy; 2026 BrainyGrasp Learning Pvt. Ltd. All rights reserved.</p>
+          <p>&copy; 2026 BrainyGrasp Learning Pvt. Ltd. All rights reserved. &bull; Developed by <a href="https://www.linkedin.com/in/vasanthakumar31/" target="_blank" rel="noopener noreferrer" class="footer-credit-link">Vasanthakumar</a></p>
           <div class="payment-icons">
             <span>Shop Securely Using</span>
             <div class="payment-methods">
@@ -637,7 +560,7 @@
   <!-- Product Quick View Modal -->
   <div class="quickview-overlay" id="quickviewOverlay"></div>
   <div class="quickview-modal" id="quickviewModal">
-    <button class="quickview-close" id="quickviewClose"><i class="fas fa-times"></i></button>
+    <button class="quickview-close" id="quickviewClose" aria-label="Close quick view"><i class="fas fa-times"></i></button>
     <div class="quickview-content">
       <div class="quickview-image">
         <img id="quickviewImg" src="" alt="Product">
@@ -678,12 +601,12 @@
   </div>
 
   <!-- Back to Top -->
-  <button class="back-to-top" id="backToTop">
+  <button class="back-to-top" id="backToTop" aria-label="Back to top">
     <i class="fas fa-chevron-up"></i>
   </button>
 
   <!-- WhatsApp Float -->
-  <a href="https://wa.me/919677406373" class="whatsapp-float">
+  <a href="https://wa.me/919677406373" class="whatsapp-float" aria-label="Contact us on WhatsApp">
     <i class="fab fa-whatsapp"></i>
   </a>
 
@@ -768,8 +691,8 @@
     </div>
   </nav>
 
-  <script src="js/products.js"></script>
   <script src="js/config.js"></script>
+  <script src="js/products.js"></script>
   <script src="js/cart-sync.js"></script>
   <script src="js/auth-unified.js"></script>
   <script src="js/common.js"></script>

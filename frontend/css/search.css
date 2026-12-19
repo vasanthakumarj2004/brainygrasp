@@ -65,9 +65,10 @@
     position: relative;
     display: flex;
     align-items: center;
+    gap: 12px;
     background: #fff;
     border-radius: 50px;
-    padding: 10px 25px;
+    padding: 8px 12px 8px 22px;
     box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
     border: 1px solid rgba(0, 0, 0, 0.05);
     transition: box-shadow 0.3s ease;
@@ -81,18 +82,20 @@
 .modern-search-box .search-icon {
     font-size: 1.2rem;
     color: #ff6b35;
-    margin-right: 15px;
+    flex-shrink: 0;
 }
 
 #modernSearchInput {
     flex: 1;
+    min-width: 0;
     border: none;
     background: transparent;
-    font-size: 1.1rem;
+    font-size: 1.05rem;
     font-family: 'Fredoka', sans-serif;
     color: #2b2b52;
     outline: none;
-    padding: 10px 0;
+    padding: 8px 0;
+    margin: 0;
 }
 
 #modernSearchInput::placeholder {
@@ -103,13 +106,17 @@
 .modern-search-close {
     background: #f1f1f5;
     border: none;
-    width: 35px;
-    height: 35px;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    flex-shrink: 0;
     border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #666;
+    color: #4a4a68;
+    font-size: 1rem;
     cursor: pointer;
     transition: all 0.2s ease;
 }
@@ -232,15 +239,16 @@
 /* ── Mobile Responsive ──────────────────────────────────────── */
 @media (max-width: 768px) {
     .modern-search-overlay {
-        padding-top: 40px;
+        padding: max(16px, env(safe-area-inset-top)) 0 16px;
     }
 
     .modern-search-container {
-        padding: 0 15px;
+        padding: 0 12px;
     }
 
     .modern-search-box {
-        padding: 8px 18px;
+        padding: 6px 8px 6px 14px;
+        gap: 8px;
     }
 
     .modern-search-box .search-icon {
@@ -248,20 +256,26 @@
     }
 
     #modernSearchInput {
-        font-size: 1rem;
+        font-size: 16px;
         padding: 8px 0;
     }
 
     .modern-search-results-area {
-        margin-top: 15px;
-        padding: 15px;
-        max-height: 60vh;
+        margin-top: 12px;
+        padding: 14px;
+        max-height: calc(100dvh - 110px);
         overflow-y: auto;
+        overscroll-behavior: contain;
     }
 
     .modern-search-results {
         grid-template-columns: 1fr;
-        gap: 10px;
+        gap: 8px;
+    }
+
+    .search-result-card {
+        min-height: 56px;
+        padding: 8px;
     }
 
     .search-result-img {
@@ -270,7 +284,7 @@
     }
 
     .search-result-info h5 {
-        font-size: 0.9rem;
+        font-size: 0.92rem;
     }
 
     .search-result-info p {
@@ -282,9 +296,22 @@
     }
 
     .search-tag {
-        padding: 6px 12px;
-        font-size: 0.8rem;
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        padding: 8px 14px;
+        font-size: 0.85rem;
     }
+}
+
+.search-loading-spinner {
+    display: inline-block;
+    width: 32px;
+    height: 32px;
+    border: 3px solid #e0e7ff;
+    border-top-color: #667eea;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
 }
 
 /* ── Animations ─────────────────────────────────────────────── */

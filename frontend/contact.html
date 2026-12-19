@@ -19,6 +19,11 @@
       padding: 0;
     }
 
+    html, body {
+      overflow-x: clip;
+      max-width: 100%;
+    }
+
     body {
       font-family: 'Nunito', sans-serif;
       background: #f4f7fb;
@@ -29,32 +34,38 @@
     .simple-topbar {
       background: #fff;
       border-bottom: 1px solid #eee;
-      padding: 14px 24px;
+      padding: 10px 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 12px;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
     }
 
     .simple-topbar .logo {
       font-family: 'Chewy', cursive;
       font-size: 30px;
-      color: #4280ca;
+      color: #1d4ed8;
       text-decoration: none;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
     }
 
     .simple-topbar .logo span {
-      color: #ffc107;
+      color: #b45309;
     }
 
     .back-btn {
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 8px;
+      min-height: 44px;
       background: #f0f4ff;
-      color: #4280ca;
+      color: #1d4ed8;
       text-decoration: none;
-      padding: 9px 18px;
+      padding: 10px 18px;
       border-radius: 50px;
       font-size: 14px;
       font-weight: 700;
@@ -62,7 +73,7 @@
     }
 
     .back-btn:hover {
-      background: #4280ca;
+      background: #1d4ed8;
       color: white;
     }
 
@@ -76,12 +87,12 @@
     .hero h1 {
       font-family: 'Chewy', cursive;
       font-size: 44px;
-      color: #4280ca;
+      color: #1d4ed8;
       margin-bottom: 12px;
     }
 
     .hero h1 span {
-      color: #ffc107;
+      color: #b45309;
     }
 
     .hero p {
@@ -131,17 +142,17 @@
 
     .card.phone .card-icon {
       background: #e8f5e9;
-      color: #4caf50;
+      color: #14532d;
     }
 
     .card.email .card-icon {
       background: #fff8e1;
-      color: #f59e0b;
+      color: #b45309;
     }
 
     .card.address .card-icon {
       background: #ffebee;
-      color: #ef5350;
+      color: #b91c1c;
     }
 
     .card.hours .card-icon {
@@ -158,17 +169,21 @@
 
     .card .sub {
       font-size: 13px;
-      color: #aaa;
+      color: #475569;
       margin-bottom: 14px;
     }
 
     .card a {
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 7px;
+      min-height: 44px;
+      max-width: 100%;
+      overflow-wrap: anywhere;
       font-size: 16px;
       font-weight: 700;
-      color: #4280ca;
+      color: #1d4ed8;
       text-decoration: none;
       background: #f0f6ff;
       padding: 10px 20px;
@@ -177,7 +192,7 @@
     }
 
     .card a:hover {
-      background: #4280ca;
+      background: #1d4ed8;
       color: white;
     }
 
@@ -208,12 +223,12 @@
     }
 
     .open {
-      color: #4caf50;
+      color: #14532d;
       font-weight: 800;
     }
 
     .closed {
-      color: #ef5350;
+      color: #b91c1c;
       font-weight: 800;
     }
 
@@ -233,7 +248,9 @@
     .qbtn {
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 8px;
+      min-height: 44px;
       padding: 11px 22px;
       border-radius: 50px;
       font-size: 14px;
@@ -244,31 +261,31 @@
 
     .qbtn.wa {
       background: #e8f5e9;
-      color: #25d366;
+      color: #14532d;
     }
 
     .qbtn.wa:hover {
-      background: #25d366;
+      background: #15803d;
       color: white;
     }
 
     .qbtn.em {
       background: #fff8e1;
-      color: #f59e0b;
+      color: #b45309;
     }
 
     .qbtn.em:hover {
-      background: #f59e0b;
+      background: #b45309;
       color: white;
     }
 
     .qbtn.ord {
       background: #e3f2fd;
-      color: #4280ca;
+      color: #1d4ed8;
     }
 
     .qbtn.ord:hover {
-      background: #4280ca;
+      background: #1d4ed8;
       color: white;
     }
 
@@ -282,14 +299,14 @@
     .form-section h2 {
       font-family: 'Chewy', cursive;
       font-size: 32px;
-      color: #4280ca;
+      color: #1d4ed8;
       text-align: center;
       margin-bottom: 6px;
     }
 
     .form-section p.sub {
       text-align: center;
-      color: #888;
+      color: #475569;
       margin-bottom: 28px;
     }
 
@@ -324,11 +341,12 @@
     .fg input,
     .fg select,
     .fg textarea {
-      padding: 13px 16px;
+      min-height: 46px;
+      padding: 12px 16px;
       border: 2px solid #e9ecef;
       border-radius: 12px;
       font-family: 'Nunito', sans-serif;
-      font-size: 15px;
+      font-size: 16px;
       color: #333;
       background: #fafafa;
       outline: none;
@@ -338,7 +356,7 @@
     .fg input:focus,
     .fg select:focus,
     .fg textarea:focus {
-      border-color: #4280ca;
+      border-color: #1d4ed8;
       box-shadow: 0 0 0 3px rgba(66, 128, 202, 0.12);
       background: white;
     }
@@ -351,7 +369,7 @@
     .send-btn {
       width: 100%;
       padding: 15px;
-      background: linear-gradient(135deg, #4280ca, #2563eb);
+      background: linear-gradient(135deg, #1d4ed8, #2563eb);
       color: white;
       border: none;
       border-radius: 14px;
@@ -378,7 +396,7 @@
 
     .success-msg i {
       font-size: 44px;
-      color: #4caf50;
+      color: #14532d;
       display: block;
       margin-bottom: 10px;
     }
@@ -392,28 +410,37 @@
     /* ── Footer ── */
     footer {
       background: #1a1a2e;
-      color: #aaa;
+      color: #cbd5e1;
       text-align: center;
-      padding: 28px 20px;
+      padding: 28px 20px 84px;
       font-size: 13px;
       margin-top: 60px;
     }
 
     footer a {
-      color: #ffc107;
-      text-decoration: none;
-      margin: 0 8px;
+      color: #93c5fd;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      margin: 0 4px;
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 0 8px;
+    }
+
+    footer a:hover {
+      color: #bfdbfe;
     }
 
     /* ── WhatsApp Float ── */
     .wa-float {
       position: fixed;
-      bottom: 24px;
-      right: 24px;
+      bottom: 18px;
+      right: 16px;
       z-index: 999;
-      width: 54px;
-      height: 54px;
-      background: #25d366;
+      width: 48px;
+      height: 48px;
+      background: #15803d;
       border-radius: 50%;
       display: flex;
       align-items: center;
@@ -581,7 +608,7 @@
 
   <!-- Footer -->
   <footer>
-    <p>&copy; 2026 BrainyGrasp Learning Pvt. Ltd. All rights reserved.</p>
+    <p>&copy; 2026 BrainyGrasp Learning Pvt. Ltd. All rights reserved. &bull; Developed by <a href="https://www.linkedin.com/in/vasanthakumar31/" target="_blank" rel="noopener noreferrer" class="footer-credit-link">Vasanthakumar</a></p>
     <p style="margin-top:10px;">
       <a href="privacy-policy">Privacy Policy</a>
       <a href="terms">Terms &amp; Conditions</a>

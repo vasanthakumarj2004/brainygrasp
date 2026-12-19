@@ -361,6 +361,9 @@
       deleteModal.classList.add('open');
       deleteModal.style.display = '';
     }
+    if (document.body && document.body.classList) {
+      document.body.classList.add('admin-modal-open');
+    }
   }
 
   function closeDeleteModal() {
@@ -369,11 +372,19 @@
       deleteModal.classList.remove('open');
       deleteModal.style.display = 'none';
     }
+    if (document.body && document.body.classList) {
+      document.body.classList.remove('admin-modal-open');
+    }
   }
 
   deleteCancelBtn?.addEventListener('click', closeDeleteModal);
   deleteModal?.addEventListener('click', (e) => {
     if (e.target === deleteModal) closeDeleteModal();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && deleteModal?.classList?.contains('open')) {
+      closeDeleteModal();
+    }
   });
 
   deleteConfirmBtn?.addEventListener('click', async () => {

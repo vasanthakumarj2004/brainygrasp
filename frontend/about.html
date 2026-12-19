@@ -8,6 +8,7 @@
   <meta name="description"
     content="Discover the story of BrainyGrasp. We design premium, non-toxic, and educational toys to spark curiosity and learning in every child.">
   <link rel="stylesheet" href="css/common.css">
+  <link rel="stylesheet" href="css/search.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
@@ -16,7 +17,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <style>
     .about-hero {
-      background: linear-gradient(135deg, #4280ca 0%, #3569a7 100%);
+      background: linear-gradient(135deg, #1d4ed8 0%, #3569a7 100%);
       padding: 70px 0 60px;
       text-align: center;
       color: #fff;
@@ -149,7 +150,7 @@
     }
 
     .pillar-card p {
-      color: #718096;
+      color: #475569;
       font-size: 14px;
       line-height: 1.7;
     }
@@ -170,7 +171,7 @@
     }
 
     .cta-box {
-      background: linear-gradient(135deg, #FF6B35 0%, #ff8c5a 100%);
+      background: linear-gradient(135deg, #c2410c 0%, #9a3412 100%);
       border-radius: 24px;
       padding: 50px 40px;
       text-align: center;
@@ -197,7 +198,7 @@
     .cta-btn {
       display: inline-block;
       background: #fff;
-      color: #FF6B35;
+      color: #c2410c;
       padding: 14px 32px;
       border-radius: 30px;
       font-weight: 700;
@@ -262,7 +263,7 @@
     <div class="container">
       <div class="header-inner">
         <!-- Mobile Menu Toggle -->
-        <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Toggle mobile menu" aria-expanded="false" aria-controls="mobileNavSidebar">
+        <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Toggle mobile menu" aria-expanded="false" aria-controls="mainNav">
           <span></span><span></span><span></span>
         </button>
         <!-- Logo -->
@@ -298,6 +299,22 @@
       </div>
     </div>
   </header>
+
+  <!-- Modern Search Overlay -->
+  <div class="modern-search-overlay" id="modernSearchOverlay">
+    <div class="modern-search-container">
+      <div class="modern-search-box">
+        <i class="fas fa-search search-icon"></i>
+        <input type="text" id="modernSearchInput" placeholder="Search for toys, games, ages..." autocomplete="off">
+        <button class="modern-search-close" id="modernSearchClose" aria-label="Close search">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div class="modern-search-results-area">
+        <div id="modernSearchResults" class="modern-search-results"></div>
+      </div>
+    </div>
+  </div>
 
   <!-- Hero -->
   <div class="about-hero">
@@ -401,7 +418,7 @@
       </div>
       <div class="footer-bottom">
         <div class="footer-bottom-inner">
-          <p>&copy; 2026 BrainyGrasp Learning Pvt. Ltd. All rights reserved.</p>
+          <p>&copy; 2026 BrainyGrasp Learning Pvt. Ltd. All rights reserved. &bull; Developed by <a href="https://www.linkedin.com/in/vasanthakumar31/" target="_blank" rel="noopener noreferrer" class="footer-credit-link">Vasanthakumar</a></p>
         </div>
       </div>
     </div>
@@ -412,7 +429,7 @@
   <div class="cart-sidebar" id="cartSidebar">
     <div class="cart-header">
       <h3>My Cart <span class="cart-item-count" id="cartItemCount">0</span></h3>
-      <button class="cart-close" id="cartClose"><i class="fas fa-times"></i></button>
+      <button class="cart-close" id="cartClose" aria-label="Close cart"><i class="fas fa-times"></i></button>
     </div>
     <div class="cart-body">
       <div class="cart-empty" id="cartEmpty"><i class="fas fa-shopping-bag"></i>

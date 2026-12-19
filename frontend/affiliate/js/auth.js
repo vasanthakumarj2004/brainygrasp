@@ -88,6 +88,86 @@ async function logoutAffiliate(force = false) {
   window.location.href = 'login';
 }
 
+function initAffDrawer() {
+  if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return;
+  const toggleBtn = document.getElementById('mobileToggle');
+  const sidebar = document.getElementById('affSidebar') || (typeof document.querySelector === 'function' ? document.querySelector('.aff-sidebar') : null);
+  if (!toggleBtn || !sidebar) return;
+  if (sidebar.dataset && sidebar.dataset.drawerBound === 'true') return;
+  if (sidebar.dataset) sidebar.dataset.drawerBound = 'true';
+
+  let backdrop = document.getElementById('affSidebarBackdrop');
+  if (!backdrop && typeof document.createElement === 'function' && document.body) {
+    backdrop = document.createElement('div');
+    backdrop.id = 'affSidebarBackdrop';
+    backdrop.className = 'aff-sidebar-backdrop';
+    backdrop.hidden = true;
+    document.body.appendChild(backdrop);
+  }
+  const closeBtn = document.getElementById('affSidebarClose');
+
+  function setDrawerOpen(open, restoreFocus) {
+    const isOpen = Boolean(open);
+    sidebar.classList.toggle('open', isOpen);
+    if (backdrop) {
+      backdrop.classList.toggle('open', isOpen);
+      backdrop.hidden = !isOpen;
+    }
+    if (typeof toggleBtn.setAttribute === 'function') {
+      toggleBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    }
+    if (document.body && document.body.classList) {
+      document.body.classList.toggle('aff-drawer-open', isOpen);
+    }
+    if (isOpen) {
+      const target = closeBtn || (typeof sidebar.querySelector === 'function' ? sidebar.querySelector('.aff-nav a') : null);
+      if (target && typeof target.focus === 'function') {
+        try { target.focus({ preventScroll: true }); } catch { target.focus(); }
+      }
+    } else if (restoreFocus && typeof toggleBtn.focus === 'function') {
+      try { toggleBtn.focus({ preventScroll: true }); } catch { toggleBtn.focus(); }
+    }
+  }
+
+  toggleBtn.addEventListener('click', () => {
+    const currentlyOpen = sidebar.classList && typeof sidebar.classList.contains === 'function'
+      ? sidebar.classList.contains('open')
+      : false;
+    setDrawerOpen(!currentlyOpen, false);
+  });
+
+  if (closeBtn) {
+    closeBtn.addEventListener('click', () => setDrawerOpen(false, true));
+  }
+  if (backdrop) {
+    backdrop.addEventListener('click', () => setDrawerOpen(false, true));
+  }
+  if (typeof sidebar.querySelectorAll === 'function') {
+    sidebar.querySelectorAll('.aff-nav a').forEach(link => {
+      link.addEventListener('click', () => setDrawerOpen(false, false));
+    });
+  }
+  if (typeof document.addEventListener === 'function') {
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && sidebar.classList && typeof sidebar.classList.contains === 'function' && sidebar.classList.contains('open')) {
+        setDrawerOpen(false, true);
+      }
+    });
+  }
+  if (typeof window !== 'undefined') {
+    if (typeof window.matchMedia === 'function') {
+      const mq = window.matchMedia('(min-width: 769px)');
+      const onMediaChange = e => { if (e.matches) setDrawerOpen(false, false); };
+      if (typeof mq.addEventListener === 'function') mq.addEventListener('change', onMediaChange);
+      else if (typeof mq.addListener === 'function') mq.addListener(onMediaChange);
+    } else if (typeof window.addEventListener === 'function') {
+      window.addEventListener('resize', () => {
+        if (window.innerWidth > 768) setDrawerOpen(false, false);
+      });
+    }
+  }
+}
+
 window.escapeAffHTML = escapeAffHTML;
 window.formatOrdinalDay = formatOrdinalDay;
 window.getAffToken = getAffToken;
@@ -95,3 +175,4 @@ window.getAffUser = getAffUser;
 window.checkAuth = checkAuth;
 window.loginAffiliate = loginAffiliate;
 window.logoutAffiliate = logoutAffiliate;
+window.initAffDrawer = initAffDrawer;

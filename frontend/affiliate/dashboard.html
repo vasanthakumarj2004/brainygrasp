@@ -11,9 +11,15 @@
 <body>
 
   <!-- Sidebar -->
-  <aside class="aff-sidebar">
+  <aside class="aff-sidebar" id="affSidebar" aria-label="Affiliate Navigation">
     <div class="aff-brand">
-      🧠 BrainyGrasp <span style="font-size:0.75rem; background:var(--primary); color:white; padding:2px 8px; border-radius:10px;">PARTNER</span>
+      <div class="aff-brand-title">
+        <span>🧠 BrainyGrasp</span>
+        <span class="aff-partner-badge">PARTNER</span>
+      </div>
+      <button type="button" class="aff-sidebar-close" id="affSidebarClose" aria-label="Close navigation menu">
+        <i class="fas fa-times" aria-hidden="true"></i>
+      </button>
     </div>
 
     <ul class="aff-nav">
@@ -24,32 +30,40 @@
     <div class="aff-user-bar">
       <div class="aff-user-info">
         <div class="aff-avatar" id="affUserAvatar">?</div>
-        <div>
+        <div class="aff-user-meta">
           <div style="font-weight:700; font-size:0.9rem;" id="affUserName">Loading...</div>
           <div style="font-size:0.75rem; color:#94A3B8;" id="affUserEmail">...</div>
         </div>
       </div>
-      <button class="aff-logout-btn" id="btnLogout">
+      <button type="button" class="aff-logout-btn" id="btnLogout">
         <i class="fas fa-sign-out-alt"></i> Logout
       </button>
     </div>
   </aside>
+  <div class="aff-sidebar-backdrop" id="affSidebarBackdrop" hidden></div>
 
   <!-- Main Content -->
   <main class="aff-main">
+    <div class="aff-mobile-topbar">
+      <div class="aff-mobile-brand">
+        <span>🧠 BrainyGrasp</span>
+        <span class="aff-partner-badge">PARTNER</span>
+      </div>
+      <button type="button" class="mobile-toggle" id="mobileToggle" aria-label="Open navigation menu" aria-expanded="false" aria-controls="affSidebar">
+        <i class="fas fa-bars" aria-hidden="true"></i>
+      </button>
+    </div>
+
     <div class="aff-header">
       <div class="aff-title">
         <h1>Affiliate Dashboard</h1>
         <p>Track your link clicks, earnings, and monthly manual payouts</p>
       </div>
-      <div class="mobile-toggle" id="mobileToggle">
-        <i class="fas fa-bars"></i>
-      </div>
     </div>
 
     <!-- Referral Link Banner -->
     <div class="ref-box-card">
-      <div class="ref-box-header" style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:8px;">
+      <div class="ref-box-header">
         <div>
           <h3><i class="fas fa-link" style="color:var(--primary)"></i> Your Unique Referral Link</h3>
           <p style="color:#94A3B8; font-size:0.88rem; margin-top:4px;">Share this link to earn <span id="valCommissionPct" style="color:#FFE66D; font-weight:700;">20%</span> commission on every successful customer purchase!</p>
@@ -58,15 +72,15 @@
       </div>
       <div class="ref-input-group">
         <input type="text" id="refLinkInput" class="ref-input" readonly placeholder="Loading referral link...">
-        <button id="btnCopyLink" class="copy-btn">
+        <button type="button" id="btnCopyLink" class="copy-btn">
           <i class="fas fa-copy"></i> Copy Link
         </button>
       </div>
-      <div class="ref-actions" style="display:flex; gap:10px; margin-top:10px; flex-wrap:wrap;">
+      <div class="ref-actions">
         <a id="btnShareWhatsApp" href="#" target="_blank" rel="noopener noreferrer" class="share-wa-btn" aria-disabled="true">
           <i class="fab fa-whatsapp"></i> Share on WhatsApp
         </a>
-        <button id="btnShareCopy" class="btn-secondary" style="border-color:rgba(255,255,255,0.3); color:white;">
+        <button type="button" id="btnShareCopy" class="btn-secondary ref-share-copy-btn">
           <i class="fas fa-share-alt"></i> Share Link
         </button>
       </div>
@@ -119,20 +133,22 @@
     <!-- Recent Commissions Table -->
     <div class="table-card">
       <h3><i class="fas fa-history" style="color:var(--primary)"></i> Recent Commissions</h3>
-      <table class="custom-table">
-        <thead>
-          <tr>
-            <th>Order ID</th>
-            <th>Order Value</th>
-            <th>Commission Rate</th>
-            <th>Earned Amount</th>
-            <th>Status</th>
-          </tr>
-        </thead>
-        <tbody id="commissionsTableBody">
-          <tr><td colspan="5" style="text-align:center; padding:20px;">Loading commission history...</td></tr>
-        </tbody>
-      </table>
+      <div class="table-scroll">
+        <table class="custom-table">
+          <thead>
+            <tr>
+              <th>Order ID</th>
+              <th>Order Value</th>
+              <th>Commission Rate</th>
+              <th>Earned Amount</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="commissionsTableBody">
+            <tr><td colspan="5" style="text-align:center; padding:20px;">Loading commission history...</td></tr>
+          </tbody>
+        </table>
+      </div>
     </div>
 
   </main>

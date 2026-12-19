@@ -142,6 +142,112 @@
     return fetch(url, Object.assign({}, opts, { headers }));
   }
 
+  function initMobileNav() {
+    if (typeof document === 'undefined') return;
+    const sidebar = document.getElementById('adminSidebar') || document.querySelector('.sidebar');
+    if (!sidebar || sidebar.dataset.mobileNavBound === 'true') return;
+    sidebar.dataset.mobileNavBound = 'true';
+    if (!sidebar.id) sidebar.id = 'adminSidebar';
+
+    let mobileBar = document.querySelector('.admin-mobile-bar');
+    let toggleBtn = document.getElementById('adminMenuToggle');
+    if (!mobileBar && typeof document.createElement === 'function') {
+      mobileBar = document.createElement('header');
+      mobileBar.className = 'admin-mobile-bar';
+      mobileBar.innerHTML =
+        '<button type="button" class="admin-hamburger-btn" id="adminMenuToggle" aria-label="Open navigation menu" aria-expanded="false" aria-controls="adminSidebar"><i class="fas fa-bars" aria-hidden="true"></i></button>' +
+        '<div class="admin-mobile-brand"><i class="fas fa-brain" aria-hidden="true"></i><span>BrainGrasp Admin</span></div>' +
+        '<div class="admin-mobile-avatar" aria-hidden="true">A</div>';
+      const parent = sidebar.parentElement || document.body;
+      if (parent) parent.insertBefore(mobileBar, sidebar.nextSibling);
+      toggleBtn = document.getElementById('adminMenuToggle');
+    }
+
+    let backdrop = document.getElementById('adminSidebarBackdrop');
+    if (!backdrop && typeof document.createElement === 'function' && document.body) {
+      backdrop = document.createElement('div');
+      backdrop.id = 'adminSidebarBackdrop';
+      backdrop.className = 'admin-sidebar-backdrop';
+      backdrop.hidden = true;
+      document.body.appendChild(backdrop);
+    }
+
+    let closeBtn = document.getElementById('adminSidebarClose');
+    if (!closeBtn && typeof document.createElement === 'function') {
+      const logo = sidebar.querySelector('.logo, .sidebar-logo');
+      if (logo) {
+        closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.id = 'adminSidebarClose';
+        closeBtn.className = 'admin-sidebar-close';
+        closeBtn.setAttribute('aria-label', 'Close navigation menu');
+        closeBtn.innerHTML = '<i class="fas fa-times" aria-hidden="true"></i>';
+        logo.appendChild(closeBtn);
+      }
+    }
+
+    if (!toggleBtn) return;
+
+    function setOpen(open, restoreFocus) {
+      const isOpen = Boolean(open);
+      sidebar.classList.toggle('open', isOpen);
+      if (backdrop) {
+        backdrop.classList.toggle('open', isOpen);
+        backdrop.hidden = !isOpen;
+      }
+      toggleBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      if (document.body) {
+        document.body.classList.toggle('admin-drawer-open', isOpen);
+      }
+      if (isOpen) {
+        const focusTarget = closeBtn || sidebar.querySelector('nav a');
+        if (focusTarget && typeof focusTarget.focus === 'function') {
+          try { focusTarget.focus({ preventScroll: true }); } catch { focusTarget.focus(); }
+        }
+      } else if (restoreFocus && typeof toggleBtn.focus === 'function') {
+        try { toggleBtn.focus({ preventScroll: true }); } catch { toggleBtn.focus(); }
+      }
+    }
+
+    toggleBtn.addEventListener('click', () => {
+      setOpen(!sidebar.classList.contains('open'), false);
+    });
+
+    if (closeBtn) {
+      closeBtn.addEventListener('click', () => setOpen(false, true));
+    }
+    if (backdrop) {
+      backdrop.addEventListener('click', () => setOpen(false, true));
+    }
+    sidebar.querySelectorAll('nav a').forEach(link => {
+      link.addEventListener('click', () => setOpen(false, false));
+    });
+
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && sidebar.classList.contains('open')) {
+        event.stopPropagation();
+        setOpen(false, true);
+      }
+    });
+
+    if (typeof window.matchMedia === 'function') {
+      const mq = window.matchMedia('(min-width: 901px)');
+      const onMediaChange = event => { if (event.matches) setOpen(false, false); };
+      if (typeof mq.addEventListener === 'function') mq.addEventListener('change', onMediaChange);
+      else if (typeof mq.addListener === 'function') mq.addListener(onMediaChange);
+    } else {
+      window.addEventListener('resize', () => {
+        if (window.innerWidth > 900) setOpen(false, false);
+      });
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initMobileNav);
+  } else {
+    initMobileNav();
+  }
+
   window.AdminApp = {
     apiBase,
     getToken,
@@ -151,6 +257,7 @@
     requireAuth,
     redirectIfAuthenticated,
     bindLogout,
+    initMobileNav,
     showToast,
     esc,
     fmt,

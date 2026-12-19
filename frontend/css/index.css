@@ -266,12 +266,10 @@
 @keyframes fadeIn {
   from {
     opacity: 0;
-    transform: scale(1.01);
   }
 
   to {
     opacity: 1;
-    transform: scale(1);
   }
 }
 
@@ -1201,17 +1199,17 @@
 }
 
 .tab-btn.active {
-  background: #f97316;
-  border-color: #f97316;
+  background: #c2410c;
+  border-color: #c2410c;
   color: #fff;
-  box-shadow: 0 4px 14px rgba(249, 115, 22, 0.3);
+  box-shadow: 0 4px 14px rgba(194, 65, 12, 0.3);
 }
 
 /* =========================================================
    PROMO STRIP — "Summer Learning Festival" banner
    ========================================================= */
 .promo-strip {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 60%, #f97316 100%);
+  background: linear-gradient(135deg, #3730a3 0%, #5b21b6 60%, #9a3412 100%);
   position: relative;
   overflow: hidden;
 }
@@ -1777,7 +1775,7 @@
 .about-tag {
   display: inline-block;
   background: #dbeafe;
-  color: #2563eb;
+  color: #1d4ed8;
   padding: 6px 16px;
   border-radius: 20px;
   font-family: 'Inter', sans-serif;
@@ -2049,8 +2047,10 @@
 .modern-search-close {
   background: #f1f1f5;
   border: none;
-  width: 35px;
-  height: 35px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -2227,10 +2227,12 @@
     flex-shrink: 0;
   }
 
-  /* Keep each action button a consistent compact touch target */
+  /* Keep each action button a consistent accessible touch target */
   .header-action-btn {
-    width: 36px !important;
-    height: 36px !important;
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    min-height: 44px !important;
     font-size: 16px !important;
     flex-shrink: 0;
   }
